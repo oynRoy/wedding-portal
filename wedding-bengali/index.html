@@ -212,7 +212,7 @@ button {
     background: #000;
 }
 
-.screen-three video {
+.screen-three > img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -732,19 +732,12 @@ button {
 
     <!-- BACKGROUND SELECTION VIDEO -->
 
-    <video
-        id="characterChoiceVideo"
-        autoplay
-        muted
-        loop
-        playsinline
-        preload="auto">
+    <!-- STATIC BACKGROUND IMAGE -->
 
-        <source
-            src="videos/bride-groom-choice.mp4"
-            type="video/mp4">
-
-    </video>
+<img
+    id="characterChoiceVideo"
+    src="images/bride-groom-choice.png"
+    alt="Groom and bride introduction choices">
 
     <!-- LEFT SIDE - GROOM -->
 
@@ -808,7 +801,7 @@ button {
 <section class="screen-image">
 
     <img
-        src="images/invitation_biye.jpg"
+        src="images/invitation_biye.png"
         alt="Wedding invitation">
 
     <div class="scroll-hint">
@@ -1044,30 +1037,20 @@ function openCharacter(video) {
 
     if (!video) return;
 
-    // Remember selected introduction
-
     selectedCharacter = video;
 
-    // Stop selection video
-
-    characterChoiceVideo.pause();
-
+    // Hide the PNG selection background
     characterChoiceVideo.hidden = true;
 
-    // Hide selection buttons
-
+    // Hide the clickable buttons
     groomButton.hidden = true;
-
     brideButton.hidden = true;
 
-    // Show selected introduction
-
+    // Show the selected introduction video
     video.hidden = false;
-
     video.currentTime = 0;
 
     safePlay(video);
-
 }
 
 
