@@ -98,7 +98,16 @@ button {
     background: #000;
 }
 
-#intro video {
+#intro img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+#introVideo2 {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -200,8 +209,9 @@ button {
 .video-screen video {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
+    background: #000;
 }
 
 .video-screen.video-finished {
@@ -220,6 +230,16 @@ button {
     object-fit: contain;
     object-position: center;
 }
+
+/* .screen-three > video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+} */
+
 
 .choice-hotspot {
     position: absolute;
@@ -243,6 +263,20 @@ button {
 
 .screen-three video[hidden] {
     display: none !important;
+}
+
+.screen-three video:not([hidden]) {
+    position: absolute;
+    width: min(90vw, calc((100dvh - var(--dock-height) - 30px) * 0.75));
+    height: auto;
+    max-height: calc(100dvh - var(--dock-height) - 30px);
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    object-position: center;
+    left: 50%;
+    top: calc((100% - var(--dock-height)) / 2);
+    transform: translate(-50%, -50%);
+    z-index: 3;
 }
 
 
@@ -633,19 +667,7 @@ button {
 
 <section id="intro">
 
-    <video
-        id="introVideo1"
-        autoplay
-        muted
-        loop
-        playsinline
-        preload="auto">
-
-        <source
-            src="videos/envelope-idle.mp4"
-            type="video/mp4">
-
-    </video>
+    <img id="introVideo1" src="images/envelope-idle.png" alt="Wedding envelope">
 
     <video
         id="introVideo2"
@@ -1179,7 +1201,6 @@ nextButton.addEventListener("click", () => {
 
 sealButton.addEventListener("click", () => {
 
-    introIdle.pause();
 
     introIdle.style.display = "none";
 
