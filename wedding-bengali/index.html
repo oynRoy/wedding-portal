@@ -45,7 +45,7 @@ html {
     width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 5px;
 }
 
@@ -54,7 +54,7 @@ body {
     min-height: 100%;
     overflow-x: hidden;
     background: #000;
-    scroll-snap-type: y proximity;
+    scroll-snap-type: none;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: auto;
 }
@@ -67,8 +67,6 @@ section {
     min-height: 100svh;
     min-height: 100dvh;
     overflow: hidden;
-    scroll-snap-align: start;
-    scroll-snap-stop: normal;
 }
 
 section[hidden] {
@@ -120,9 +118,24 @@ button {
     z-index: 1;
 }
 
+#introVideo2,
+#introVideo3 {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
 #introVideo2 {
     display: none;
     z-index: 2;
+}
+
+#introVideo3 {
+    display: none;
+    z-index: 3;
 }
 
 #sealButton {
@@ -682,6 +695,18 @@ button {
 
     </video>
 
+    <video
+    id="introVideo3"
+    muted
+    playsinline
+    preload="auto"
+    style="display:none">
+
+    <source
+        src="videos/after-envelope.mp4"
+        type="video/mp4">
+</video>
+
     <button
         id="sealButton"
         aria-label="Open wedding invitation">
@@ -1014,10 +1039,8 @@ function goToSection(index) {
     if (!target) return;
 
     target.scrollIntoView({
-
-        behavior: "smooth",
+        behavior: "auto",
         block: "start"
-
     });
 
     activeIndex = safeIndex;
@@ -1144,17 +1167,24 @@ function returnToCharacterChoice() {
 
 previousButton.addEventListener("click", () => {
 
-    // First Back: return to groom/bride selection
-
     if (selectedCharacter !== null) {
-
         returnToCharacterChoice();
-
         return;
-
     }
 
-    // Second Back: previous wedding section
+    // Returning to the envelope screen
+    if (activeIndex === 1) {
+        introAfter.pause();
+        introAfter.currentTime = 0;
+        introAfter.style.display = "none";
+
+        introOpen.pause();
+        introOpen.currentTime = 0;
+        introOpen.style.display = "none";
+
+        introIdle.style.display = "block";
+        envelopeStep = 0;
+    }
 
     goToSection(activeIndex - 1);
 
@@ -1167,69 +1197,130 @@ previousButton.addEventListener("click", () => {
 
 nextButton.addEventListener("click", () => {
 
-    // If an introduction is open, stop it
+    // ENVELOPE SCREEN
+    if (activeIndex === 0) {
 
-    if (selectedCharacter !== null) {
+        if (envelopeStep === 0) {
+            announce("Please open the envelope first");
+            return;
+        }
 
-        selectedCharacter.pause();
+        if (envelopeStep === 1) {
+            introOpen.pause();
+            introOpen.style.display = "none";
 
-        selectedCharacter.currentTime = 0;
+            introAfter.style.display = "block";
+            introAfter.currentTime = 0;
+            safePlay(introAfter);
 
-        selectedCharacter.hidden = true;
+            envelopeStep = 2;
+            return;
+        }
 
-        characterChoiceVideo.hidden = true;
+        if (envelopeStep === 2) {
+            introAfter.pause();
+            introAfter.style.display = "none";
 
-        groomButton.hidden = true;
+            goToSection(1);
 
-        brideButton.hidden = true;
+            const introVideo = $("#introVideo");
+            introVideo.currentTime = 0;
+            safePlay(introVideo);
 
-        selectedCharacter = null;
-
+            return;
+        }
     }
 
-    goToSection(activeIndex + 1);
+    // Stop an open groom or bride video
+    if (selectedCharacter !== null) {
+        selectedCharacter.pause();
+        selectedCharacter.currentTime = 0;
+        selectedCharacter.hidden = true;
+
+        characterChoiceVideo.hidden = false;
+        groomButton.hidden = false;
+        brideButton.hidden = false;
+
+        selectedCharacter = null;
+    }
+
+    // Calculate the screen we are entering
+    const nextIndex = activeIndex + 1;
+
+    // Move to the next screen
+    goToSection(nextIndex);
+
+    // Screen 2: play clip2.mp4
+    if (nextIndex === 2) {
+        const clip2 = $("#clip2");
+        clip2.currentTime = 0;
+        $(".video-screen").classList.remove("video-finished");
+        safePlay(clip2);
+    }
+
+    // Closing-message screen: play clip6.mp4
+    if (nextIndex === 5) {
+        const clip6 = $("#clip5");
+        clip6.currentTime = 0;
+        safePlay(clip6);
+    }
 
 });
 /* =====================================
-   ENVELOPE OPENING
+   ENVELOPE OPENING - TWO VIDEO SEQUENCE
 ===================================== */
+
+const introAfter = document.getElementById("introVideo3");
+
+let envelopeStep = 0;
 
 sealButton.addEventListener("click", () => {
 
+    if (envelopeStep !== 0) return;
 
     introIdle.style.display = "none";
 
     introOpen.style.display = "block";
+    introAfter.style.display = "none";
 
     introOpen.currentTime = 0;
 
     safePlay(introOpen);
 
-    // START MUSIC AFTER GUEST OPENS ENVELOPE
+    envelopeStep = 1;
 
+    // Start music after the guest opens the envelope
     if (music) {
 
         music.volume = 0.65;
-
         music.currentTime = 0;
 
         music.play().catch(() => {
-
             announce("Music playback was blocked by your browser");
-
         });
 
     }
 
 });
 
-// Move to first screen after envelope animation
+// // FIRST VIDEO ENDS: PLAY AFTER-ENVELOPE.MP4
+// introOpen.addEventListener("ended", () => {
 
-introOpen.addEventListener("ended", () => {
+//     introOpen.style.display = "none";
+//     introAfter.style.display = "block";
 
-    goToSection(1);
+//     introAfter.currentTime = 0;
+//     safePlay(introAfter);
 
-});
+// });
+
+// // SECOND VIDEO ENDS: MOVE TO FIRST SCREEN
+// introAfter.addEventListener("ended", () => {
+
+//     introAfter.style.display = "none";
+//     goToSection(1);
+
+// });
 
 /* =====================================
    CURRENT VIDEO
@@ -1274,114 +1365,6 @@ replayButton.addEventListener("click", () => {
 });
 
 /* =====================================
-   VIDEO OBSERVATION
-===================================== */
-
-const sectionVideos = new Map();
-
-sections.forEach(section => {
-
-    const videos = $$("video", section);
-
-    if (videos.length) {
-
-        sectionVideos.set(section, videos);
-
-    }
-
-});
-
-const observer = new IntersectionObserver(entries => {
-
-    entries.forEach(entry => {
-
-        if (
-            !entry.isIntersecting ||
-            entry.intersectionRatio < 0.55
-        ) {
-            return;
-        }
-
-        const section = entry.target;
-
-        activeIndex = sections.indexOf(section);
-
-        updateControls();
-
-        // PAUSE VIDEOS IN OTHER SECTIONS
-
-        sections.forEach(otherSection => {
-
-            if (otherSection === section) return;
-
-            const videos =
-                sectionVideos.get(otherSection) || [];
-
-            videos.forEach(video => video.pause());
-
-        });
-
-        // PLAY CURRENT SECTION VIDEOS
-
-        const videos =
-            sectionVideos.get(section) || [];
-
-        videos.forEach(video => {
-
-            if (
-                video.hidden ||
-                video === introIdle ||
-                video === introOpen
-            ) {
-                return;
-            }
-
-            // Reset love and union overlay
-
-            if (video.id === "clip2") {
-
-                $(".video-screen", section)
-                    ?.classList.remove("video-finished");
-
-            }
-
-            video.currentTime = 0;
-
-            safePlay(video);
-
-        });
-
-        // INTRO VIDEO
-
-        if (section.id === "screen1") {
-
-            const intro = $("#introVideo");
-
-            if (intro) {
-
-                intro.currentTime = 0;
-
-                safePlay(intro);
-
-            }
-
-        }
-
-    });
-
-}, {
-
-    threshold: [0.55, 0.75]
-
-});
-
-sections.forEach(section => {
-
-    observer.observe(section);
-
-});
-
-/* =====================================
    LOVE AND UNION VIDEO
 ===================================== */
 
@@ -1391,70 +1374,6 @@ $("#clip2").addEventListener("ended", () => {
         ?.classList.add("video-finished");
 
 });
-
-/* =====================================
-   CLOSING MESSAGE
-===================================== */
-
-const closingSection = $(".screen-five");
-
-const closingVideo = $("#clip5");
-
-const closingMessage =
-    $(".screen-five-message");
-
-if (closingSection && closingVideo && closingMessage) {
-
-    const closingObserver = new IntersectionObserver(entries => {
-
-        entries.forEach(entry => {
-
-            if (entry.isIntersecting) {
-
-                clearTimeout(closingTimer);
-
-                closingVideo.pause();
-
-                closingVideo.currentTime = 0;
-
-                closingMessage.style.opacity = "1";
-
-                // Display message for 4.5 seconds
-
-                closingTimer = setTimeout(() => {
-
-                    if (
-                        entry.target.getBoundingClientRect().top <
-                        window.innerHeight * 0.4
-                    ) {
-
-                        closingMessage.style.opacity = "0";
-
-                        safePlay(closingVideo);
-
-                    }
-
-                }, 4500);
-
-            } else {
-
-                clearTimeout(closingTimer);
-
-                closingVideo.pause();
-
-            }
-
-        });
-
-    }, {
-
-        threshold: 0.55
-
-    });
-
-    closingObserver.observe(closingSection);
-
-}
 
 /* =====================================
    REMOVE DUPLICATE SCROLL HINTS
