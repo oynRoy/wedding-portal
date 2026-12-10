@@ -1467,13 +1467,20 @@ introOpen.addEventListener("ended", () => {
 introAfter.addEventListener("ended", () => {
     if (activeIndex !== 0 || envelopeStep !== 2) return;
 
-    introAfter.style.display = "none";
+    // Hold the final frame of the after-envelope clip for one second.
+    introAfter.pause();
     envelopeStep = 3;
-    goToSection(1);
 
-    const firstScreenVideo = $("#introVideo");
-    firstScreenVideo.currentTime = 0;
-    safePlay(firstScreenVideo);
+    setTimeout(() => {
+        if (activeIndex !== 0 || envelopeStep !== 3) return;
+
+        introAfter.style.display = "none";
+        goToSection(1);
+
+        const firstScreenVideo = $("#introVideo");
+        firstScreenVideo.currentTime = 0;
+        safePlay(firstScreenVideo);
+    }, 1000);
 });
 
 /* =====================================
