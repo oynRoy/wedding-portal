@@ -336,6 +336,62 @@ button {
     z-index: 3;
 }
 
+.character-swipe-hint {
+    position: absolute;
+    z-index: 8;
+    left: 50%;
+    bottom: calc(var(--dock-height) + 18px);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    max-width: calc(100% - 28px);
+    padding: 10px 17px;
+    border: 1px solid rgba(232, 201, 140, .75);
+    border-radius: 999px;
+    color: var(--cream);
+    background: rgba(33, 23, 19, .78);
+    box-shadow: 0 4px 22px rgba(0, 0, 0, .35);
+    font: 600 12px/1.2 Montserrat, sans-serif;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: swipeHintPulse 1.8s ease-in-out infinite;
+}
+
+.character-swipe-hint[hidden] {
+    display: none !important;
+}
+
+.character-swipe-hint .swipe-hand {
+    font-size: 19px;
+    animation: swipeHandNudge 1.25s ease-in-out infinite;
+}
+
+.character-swipe-hint .swipe-arrows {
+    color: var(--gold);
+    font-size: 17px;
+    letter-spacing: .08em;
+}
+
+@keyframes swipeHintPulse {
+    0%, 100% { opacity: .78; }
+    50% { opacity: 1; }
+}
+
+@keyframes swipeHandNudge {
+    0%, 100% { transform: translateX(-3px); }
+    50% { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .character-swipe-hint,
+    .character-swipe-hint .swipe-hand {
+        animation: none;
+    }
+}
+
 
 
 /* =====================================
@@ -371,25 +427,6 @@ button {
     object-position: center;
     z-index: 1;
 }
-
-.screen-five-message {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 30px;
-    text-align: center;
-    color: white;
-    font-family: "Felipa", serif;
-    font-size: clamp(1.2rem, 4vw, 1.7rem);
-    line-height: 1.7;
-    text-shadow: 0 2px 12px rgba(0,0,0,.7);
-    transition: opacity 1s ease;
-}
-
 /* =====================================
    SCREEN 7 - RECEPTION
 ===================================== */
@@ -619,12 +656,6 @@ button {
         min-height: 46px;
         padding: 7px 4px;
         font-size: 11px;
-    }
-
-    .screen-five-message {
-        padding: 24px;
-        font-size: clamp(1.05rem, 4.5vw, 1.35rem);
-        line-height: 1.55;
     }
 }
 
@@ -886,6 +917,12 @@ button {
 
     </video>
 
+    <div id="characterSwipeHint" class="character-swipe-hint" hidden aria-live="polite">
+        <span class="swipe-hand" aria-hidden="true">☝️</span>
+        <span id="characterSwipeHintText">Swipe to switch</span>
+        <span class="swipe-arrows" aria-hidden="true">⟵ ⟶</span>
+    </div>
+
     <div class="scroll-hint">
         <span>Scroll to discover</span>
         <span class="scroll-arrow">⌄</span>
@@ -1126,6 +1163,14 @@ function goToSection(index) {
     activeIndex = safeIndex;
     updateControls();
 
+    // Start clip6 immediately when the guest navigates to its page.
+    // This does not trigger any automatic page scrolling.
+    if (target.contains(screen6Video)) {
+        screen6Video.pause();
+        screen6Video.currentTime = 0;
+        safePlay(screen6Video);
+    }
+
     navigationUnlockTimer = setTimeout(() => {
         target.classList.remove(`page-enter-${direction}`);
         navigationInProgress = false;
@@ -1157,6 +1202,8 @@ let touchStartX = 0;
 let touchStartY = 0;
 
 const characterPortrait = $("#characterPortrait");
+const characterSwipeHint = $("#characterSwipeHint");
+const characterSwipeHintText = $("#characterSwipeHintText");
 
 function clearCharacterSequence() {
     characterSequenceToken++;
@@ -1175,6 +1222,10 @@ function openCharacter(video) {
     const sequenceToken = characterSequenceToken;
     selectedCharacter = video;
     characterVideoActive = false;
+    characterSwipeHint.hidden = false;
+    characterSwipeHintText.textContent = video === groomVideo
+        ? "Swipe left for Bride"
+        : "Swipe right for Groom";
     updateControls();
 
     // Stop both introductions before starting the selected sequence.
@@ -1226,7 +1277,7 @@ brideButton.addEventListener("click", () => openCharacter(brideVideo));
 
 /* =====================================
    SWIPE BETWEEN CHARACTER INTRO VIDEOS
-   Groom + swipe right = Bride; Bride + swipe left = Groom
+   Groom + swipe left = Bride; Bride + swipe right = Groom
 ===================================== */
 
 const characterSection = $("#screen3");
@@ -1245,9 +1296,9 @@ characterSection.addEventListener("touchend", event => {
     const deltaY = touch.clientY - touchStartY;
     if (Math.abs(deltaX) < 60 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
-    if (selectedCharacter === groomVideo && deltaX > 0) {
+    if (selectedCharacter === groomVideo && deltaX < 0) {
         openCharacter(brideVideo);
-    } else if (selectedCharacter === brideVideo && deltaX < 0) {
+    } else if (selectedCharacter === brideVideo && deltaX > 0) {
         openCharacter(groomVideo);
     }
 }, { passive: true });
@@ -1267,6 +1318,7 @@ function returnToCharacterChoice() {
 
     characterPortrait.hidden = true;
     characterPortrait.style.opacity = "1";
+    characterSwipeHint.hidden = true;
     characterChoiceVideo.hidden = false;
     groomButton.hidden = false;
     brideButton.hidden = false;
@@ -1401,24 +1453,28 @@ sealButton.addEventListener("click", () => {
 
 });
 
-// // FIRST VIDEO ENDS: PLAY AFTER-ENVELOPE.MP4
-// introOpen.addEventListener("ended", () => {
+// Automatically continue the envelope sequence when each video finishes.
+introOpen.addEventListener("ended", () => {
+    if (activeIndex !== 0 || envelopeStep !== 1) return;
 
-//     introOpen.style.display = "none";
-//     introAfter.style.display = "block";
+    introOpen.style.display = "none";
+    introAfter.style.display = "block";
+    introAfter.currentTime = 0;
+    envelopeStep = 2;
+    safePlay(introAfter);
+});
 
-//     introAfter.currentTime = 0;
-//     safePlay(introAfter);
+introAfter.addEventListener("ended", () => {
+    if (activeIndex !== 0 || envelopeStep !== 2) return;
 
-// });
+    introAfter.style.display = "none";
+    envelopeStep = 3;
+    goToSection(1);
 
-// // SECOND VIDEO ENDS: MOVE TO FIRST SCREEN
-// introAfter.addEventListener("ended", () => {
-
-//     introAfter.style.display = "none";
-//     goToSection(1);
-
-// });
+    const firstScreenVideo = $("#introVideo");
+    firstScreenVideo.currentTime = 0;
+    safePlay(firstScreenVideo);
+});
 
 /* =====================================
    CURRENT VIDEO
@@ -1463,15 +1519,35 @@ replayButton.addEventListener("click", () => {
 });
 
 /* =====================================
-   LOVE AND UNION VIDEO
+   AUTOMATIC VIDEO-TO-NEXT-SCREEN FLOW
 ===================================== */
 
-$("#clip2").addEventListener("ended", () => {
+// Screen 1: when intro_clip.mp4 finishes, move to the Love and Union screen.
+$("#introVideo").addEventListener("ended", () => {
+    if (activeIndex !== 1) return;
 
-    $(".video-screen")
-        ?.classList.add("video-finished");
+    goToSection(2);
 
+    const clip2 = $("#clip2");
+    clip2.currentTime = 0;
+    safePlay(clip2);
 });
+
+// Screen 2: fade the video overlay, then move to the character-selection screen.
+$("#clip2").addEventListener("ended", () => {
+    $(".video-screen")?.classList.add("video-finished");
+
+    setTimeout(() => {
+        // Do not advance again if the guest has already navigated manually.
+        if (activeIndex === 2) {
+            goToSection(3);
+        }
+    }, 1200);
+});
+
+// Groom/Bride introduction videos do NOT auto-advance.
+// The guest stays on the selected character page after clip5.mp4 / clip4.mp4
+// finishes and chooses when to continue using Next or Back.
 
 /* =====================================
    REMOVE DUPLICATE SCROLL HINTS
@@ -1523,9 +1599,21 @@ window.addEventListener("scroll", () => {
 
         });
 
+        const previousIndex = activeIndex;
         activeIndex = nearest;
 
         updateControls();
+
+        // Start the closing-message video as soon as its page becomes active,
+        // including when the guest reaches it by scrolling.
+        if (
+            activeIndex !== previousIndex &&
+            sections[activeIndex]?.contains(screen6Video) &&
+            screen6Video.paused
+        ) {
+            screen6Video.currentTime = 0;
+            safePlay(screen6Video);
+        }
 
     });
 
@@ -1554,7 +1642,8 @@ if (screen6Video) {
 
         }
 
-
+        // Clip 6 is the final section in the supplied invitation,
+        // so playback ends here rather than navigating to a nonexistent page.
     });
 
 }
@@ -1563,21 +1652,28 @@ if (screen6Video) {
    PAUSE VIDEOS WHEN PAGE IS HIDDEN
 ===================================== */
 
-document.addEventListener("visibilitychange", () => {
+function pauseMediaWhenInactive() {
 
-    if (document.hidden) {
-
-        sections.forEach(section => {
-
-            const videos =
-                sectionVideos.get(section) || [];
-
-            videos.forEach(video => video.pause());
-
-        });
-
+    if (music) {
+        music.pause();
     }
 
+    sections.forEach(section => {
+        const videos = sectionVideos.get(section) || [];
+        videos.forEach(video => video.pause());
+    });
+
+}
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        pauseMediaWhenInactive();
+    }
+});
+
+// Also pause music when the browser window is minimized or loses focus.
+window.addEventListener("blur", () => {
+    if (music) music.pause();
 });
 
 /* =====================================
