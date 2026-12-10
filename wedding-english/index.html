@@ -224,6 +224,39 @@ button {
     object-position: center;
 }
 
+
+/* Clickable venue link on the intro clip */
+#venueLocationButton {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--dock-height) + 250px);
+    transform: translateX(-50%);
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 12px 22px;
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    color: #261910;
+    background: linear-gradient(135deg, #f3ddb0, #d6ad68);
+    box-shadow: 0 5px 24px rgba(0, 0, 0, .38);
+    font: 600 12px/1.2 Montserrat, sans-serif;
+    letter-spacing: .08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    animation: venueButtonFadeIn .55s ease both;
+}
+#venueLocationButton[hidden] { display: none !important; }
+#venueLocationButton:active { transform: translateX(-50%) scale(.96); }
+@keyframes venueButtonFadeIn {
+    from { opacity: 0; translate: 0 8px; }
+    to { opacity: 1; translate: 0 0; }
+}
+
 /* =====================================
    SCREEN 2 - LOVE AND UNION
 ===================================== */
@@ -637,6 +670,13 @@ button {
         object-fit: cover;
     }
 
+    #venueLocationButton {
+        bottom: calc(var(--dock-height) + 26px);
+        min-height: 44px;
+        padding: 11px 18px;
+        font-size: 11px;
+    }
+
     .scroll-hint {
         bottom: calc(var(--dock-height) + 22px);
         font-size: 10px;
@@ -806,6 +846,16 @@ button {
             type="video/mp4">
 
     </video>
+
+    <a
+        id="venueLocationButton"
+        href="https://www.google.de/maps/place/Pathuriaghata+Rajbari+(Khelat+Ghose%E2%80%99s+Residence)/@22.5887689,88.3539642,17z/data=!3m1!4b1!4m6!3m5!1s0x3a0277c9c362b86f:0xb6575ddd5ce9acca!8m2!3d22.5887689!4d88.3565391!16s%2Fg%2F1pp2tyvr3?entry=ttu&g_ep=EgoyMDI2MTIwNy4wIKXMDSoASAFQAw%3D%3D"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open wedding venue location in Google Maps"
+        hidden>
+        View Venue Location ↗
+    </a>
 
     <div class="scroll-hint">
         <span>Scroll to discover</span>
@@ -1000,6 +1050,23 @@ const status = $("#weddingStatus");
 const previousButton = $("#previousSection");
 const nextButton = $("#nextSection");
 const replayButton = $("#replayVideo");
+const introClip = $("#introVideo");
+const venueLocationButton = $("#venueLocationButton");
+
+// Reveal the clickable venue link six seconds into the intro clip.
+introClip.addEventListener("timeupdate", () => {
+    if (introClip.currentTime >= 6) {
+        venueLocationButton.hidden = false;
+    }
+});
+
+// Hide it whenever the intro clip is restarted.
+introClip.addEventListener("seeked", () => {
+    if (introClip.currentTime < 6) venueLocationButton.hidden = true;
+});
+introClip.addEventListener("play", () => {
+    if (introClip.currentTime < 6) venueLocationButton.hidden = true;
+});
 
 let activeIndex = 0;
 let statusTimer = null;
