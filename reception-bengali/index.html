@@ -46,7 +46,7 @@ html {
     min-height: 100%;
     overflow-x: hidden;
     scroll-behavior: auto;
-    scroll-padding-top: 5px;
+    scroll-padding-top: 0;
 }
 
 body {
@@ -56,7 +56,7 @@ body {
     background: #000;
     scroll-snap-type: none;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: contain;
 }
 
 section {
@@ -67,44 +67,22 @@ section {
     min-height: 100svh;
     min-height: 100dvh;
     overflow: hidden;
+
 }
 
 section[hidden] {
     display: none !important;
 }
 
-/* One-axis page-slide transitions for Next and Back navigation. */
-section.page-enter-left,
-section.page-enter-right,
-section.page-enter-up,
-section.page-enter-down {
-    z-index: 5;
-    animation-duration: 560ms;
-    animation-timing-function: cubic-bezier(.22,.75,.25,1);
-    animation-fill-mode: both;
-    will-change: transform;
-}
-section.page-enter-left  { animation-name: slidePageFromLeft; }
-section.page-enter-right { animation-name: slidePageFromRight; }
-section.page-enter-up    { animation-name: slidePageFromUp; }
-section.page-enter-down  { animation-name: slidePageFromDown; }
-
-@keyframes slidePageFromLeft {
-    from { transform: translate3d(-100%, 0, 0); }
-    to   { transform: translate3d(0, 0, 0); }
-}
-@keyframes slidePageFromRight {
-    from { transform: translate3d(100%, 0, 0); }
-    to   { transform: translate3d(0, 0, 0); }
-}
-@keyframes slidePageFromUp {
-    from { transform: translate3d(0, -100%, 0); }
-    to   { transform: translate3d(0, 0, 0); }
-}
-@keyframes slidePageFromDown {
-    from { transform: translate3d(0, 100%, 0); }
-    to   { transform: translate3d(0, 0, 0); }
-}
+/* A navigation click animates on exactly one axis. */
+@keyframes pageEnterLeft { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes pageEnterRight { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes pageEnterUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes pageEnterDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+.page-enter-left { animation: pageEnterLeft .55s ease both; }
+.page-enter-right { animation: pageEnterRight .55s ease both; }
+.page-enter-up { animation: pageEnterUp .55s ease both; }
+.page-enter-down { animation: pageEnterDown .55s ease both; }
 
 video {
     display: block;
@@ -151,24 +129,9 @@ button {
     z-index: 1;
 }
 
-#introVideo2,
-#introVideo3 {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    background: #000;
-}
-
 #introVideo2 {
     display: none;
     z-index: 2;
-}
-
-#introVideo3 {
-    display: none;
-    z-index: 3;
 }
 
 #sealButton {
@@ -266,7 +229,9 @@ button {
 .screen-three {
     position: relative;
     background: #000;
+    touch-action: pan-y;
 }
+
 
 .screen-three > img {
     position: absolute;
@@ -275,27 +240,6 @@ button {
     height: 100%;
     object-fit: contain;
     object-position: center;
-}
-
-/* Portrait shown briefly before each character introduction video */
-.screen-three .character-portrait {
-    position: absolute;
-    width: min(90vw, calc((100dvh - var(--dock-height) - 30px) * 0.75));
-    height: auto;
-    max-height: calc(100dvh - var(--dock-height) - 30px);
-    aspect-ratio: 3 / 4;
-    object-fit: contain;
-    object-position: center;
-    left: 50%;
-    top: calc((100% - var(--dock-height)) / 2);
-    transform: translate(-50%, -50%);
-    z-index: 4;
-    opacity: 1;
-    transition: opacity 1s ease;
-}
-
-.screen-three .character-portrait[hidden] {
-    display: none !important;
 }
 
 .choice-hotspot {
@@ -336,62 +280,67 @@ button {
     z-index: 3;
 }
 
+
+/* GROOM AND BRIDE INTRO PORTRAITS */
+.screen-three > img.character-portrait:not([hidden]) {
+    position: absolute;
+    width: min(90vw, calc((100dvh - var(--dock-height) - 30px) * 0.75));
+    height: auto;
+    max-height: calc(100dvh - var(--dock-height) - 30px);
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    object-position: center;
+    left: 50%;
+    top: calc((100% - var(--dock-height)) / 2);
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    opacity: 1;
+    transition: opacity 1s ease;
+    pointer-events: none;
+}
+
+.screen-three > img.character-portrait.portrait-fade-out {
+    opacity: 0;
+}
+
+
+/* Animated direction hint while a character introduction is open. */
 .character-swipe-hint {
     position: absolute;
     z-index: 8;
     left: 50%;
-    bottom: calc(var(--dock-height) + 18px);
+    bottom: calc(var(--dock-height) + 22px);
     transform: translateX(-50%);
-    display: flex;
+    display: none;
     align-items: center;
-    justify-content: center;
     gap: 10px;
-    max-width: calc(100% - 28px);
-    padding: 10px 17px;
-    border: 1px solid rgba(232, 201, 140, .75);
-    border-radius: 999px;
+    padding: 9px 15px;
+    border: 1px solid rgba(232,201,140,.55);
+    border-radius: 30px;
     color: var(--cream);
-    background: rgba(33, 23, 19, .78);
-    box-shadow: 0 4px 22px rgba(0, 0, 0, .35);
-    font: 600 12px/1.2 Montserrat, sans-serif;
-    letter-spacing: .04em;
+    background: rgba(30,20,15,.78);
+    font: 500 11px "Montserrat", sans-serif;
+    letter-spacing: 1.2px;
     white-space: nowrap;
     pointer-events: none;
-    animation: swipeHintPulse 1.8s ease-in-out infinite;
 }
-
-.character-swipe-hint[hidden] {
-    display: none !important;
+.character-swipe-hint.visible { display: flex; }
+.character-swipe-hint .swipe-arrow {
+    display: inline-block;
+    font-size: 23px;
+    line-height: 1;
+    animation: swipeNudge 1s ease-in-out infinite;
 }
-
-.character-swipe-hint .swipe-hand {
-    font-size: 19px;
-    animation: swipeHandNudge 1.25s ease-in-out infinite;
+.character-swipe-hint.swipe-left .swipe-arrow { animation-name: swipeNudgeLeft; }
+.character-swipe-hint.swipe-right .swipe-arrow { animation-name: swipeNudgeRight; }
+@keyframes swipeNudgeLeft {
+    0%,100% { transform: translateX(0); }
+    50% { transform: translateX(-8px); }
 }
-
-.character-swipe-hint .swipe-arrows {
-    color: var(--gold);
-    font-size: 17px;
-    letter-spacing: .08em;
+@keyframes swipeNudgeRight {
+    0%,100% { transform: translateX(0); }
+    50% { transform: translateX(8px); }
 }
-
-@keyframes swipeHintPulse {
-    0%, 100% { opacity: .78; }
-    50% { opacity: 1; }
-}
-
-@keyframes swipeHandNudge {
-    0%, 100% { transform: translateX(-3px); }
-    50% { transform: translateX(4px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .character-swipe-hint,
-    .character-swipe-hint .swipe-hand {
-        animation: none;
-    }
-}
-
 
 
 /* =====================================
@@ -427,6 +376,25 @@ button {
     object-position: center;
     z-index: 1;
 }
+
+.screen-five-message {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    text-align: center;
+    color: white;
+    font-family: "Felipa", serif;
+    font-size: clamp(1.2rem, 4vw, 1.7rem);
+    line-height: 1.7;
+    text-shadow: 0 2px 12px rgba(0,0,0,.7);
+    transition: opacity 1s ease;
+}
+
 /* =====================================
    SCREEN 7 - RECEPTION
 ===================================== */
@@ -657,6 +625,12 @@ button {
         padding: 7px 4px;
         font-size: 11px;
     }
+
+    .screen-five-message {
+        padding: 24px;
+        font-size: clamp(1.05rem, 4.5vw, 1.35rem);
+        line-height: 1.55;
+    }
 }
 
 /* LANDSCAPE PHONES */
@@ -770,18 +744,6 @@ button {
 
     </video>
 
-    <video
-    id="introVideo3"
-    muted
-    playsinline
-    preload="auto"
-    style="display:none">
-
-    <source
-        src="videos/after-envelope.mp4"
-        type="video/mp4">
-</video>
-
     <button
         id="sealButton"
         aria-label="Open wedding invitation">
@@ -861,14 +823,6 @@ button {
     src="images/bride-groom-choice.png"
     alt="Groom and bride introduction choices">
 
-    <!-- CHARACTER PORTRAIT: shown first, then faded out before the video -->
-    <img
-        id="characterPortrait"
-        class="character-portrait"
-        src=""
-        alt="Selected bride or groom portrait"
-        hidden>
-
     <!-- LEFT SIDE - GROOM -->
 
     <button
@@ -902,6 +856,7 @@ button {
 
     </video>
 
+
     <!-- BRIDE VIDEO -->
 
     <video
@@ -917,10 +872,25 @@ button {
 
     </video>
 
-    <div id="characterSwipeHint" class="character-swipe-hint" hidden aria-live="polite">
-        <span class="swipe-hand" aria-hidden="true">☝️</span>
-        <span id="characterSwipeHintText">Swipe to switch</span>
-        <span class="swipe-arrows" aria-hidden="true">⟵ ⟶</span>
+    <!-- GROOM INTRO IMAGE -->
+    <img
+        id="groomPortrait"
+        class="character-portrait"
+        src="images/groom.png"
+        alt="Groom portrait"
+        hidden>
+
+    <!-- BRIDE INTRO IMAGE -->
+    <img
+        id="bridePortrait"
+        class="character-portrait"
+        src="images/bride.png"
+        alt="Bride portrait"
+        hidden>
+
+    <div id="characterSwipeHint" class="character-swipe-hint" aria-hidden="true">
+        <span class="swipe-arrow">←</span>
+        <span id="characterSwipeText">Swipe left for Bride</span>
     </div>
 
     <div class="scroll-hint">
@@ -937,8 +907,13 @@ button {
 <section class="screen-image">
 
     <img
-        src="images/invitation_biye.jpg"
+        src="images/invitation_reception.png"
         alt="Wedding invitation">
+
+    <div class="scroll-hint">
+        <span>Swipe to continue</span>
+        <span class="scroll-arrow">⌄</span>
+    </div>
 
 </section>
 
@@ -959,6 +934,8 @@ button {
             type="video/mp4">
 
     </video>
+
+
 
     <div class="scroll-hint">
         <span>Scroll to continue</span>
@@ -1004,8 +981,6 @@ const replayButton = $("#replayVideo");
 let activeIndex = 0;
 let statusTimer = null;
 let closingTimer = null;
-
-// Prevent rapid taps and the scroll listener from racing page transitions.
 let navigationInProgress = false;
 let navigationUnlockTimer = null;
 
@@ -1030,11 +1005,6 @@ if (inviteType === "biye") {
 
 const sections = $$("body > section")
     .filter(section => !section.hidden);
-
-// Cache videos by section for reliable pause/resume handling.
-const sectionVideos = new Map(
-    sections.map(section => [section, $$("video", section)])
-);
 
 /* =====================================
    STATUS MESSAGE
@@ -1081,27 +1051,21 @@ function safePlay(video) {
 /* =====================================
    PROGRESS INDICATOR
 ===================================== */
-
 function updateControls() {
-
     const progress = sections.length > 1
         ? (activeIndex / (sections.length - 1)) * 100
         : 0;
 
     progressFill.style.width = progress + "%";
-
     previousButton.disabled = activeIndex <= 0;
+
+    // Hide Next throughout the selected character portrait and video phases.
+    nextButton.hidden =
+        selectedCharacter === groomVideo ||
+        selectedCharacter === brideVideo;
 
     nextButton.disabled =
         activeIndex >= sections.length - 1;
-
-    // The character-selection page is section index 3:
-    // hide Next throughout either character introduction sequence,
-    // including the Groom/Bride portrait fade-in and the intro video.
-    // Keep Next visible on the initial choice image and all other pages.
-    nextButton.hidden =
-        activeIndex === 3 && selectedCharacter !== null;
-
 }
 
 /* =====================================
@@ -1110,222 +1074,287 @@ function updateControls() {
 
 function goToSection(index) {
 
-    // Ignore repeated taps until the current slide has completed.
+    // Ignore extra taps until the current page transition has finished.
     if (navigationInProgress) return;
 
-    const safeIndex = Math.max(
-        0,
-        Math.min(index, sections.length - 1)
-    );
-
+    const safeIndex = Math.max(0, Math.min(index, sections.length - 1));
     const target = sections[safeIndex];
-
     if (!target || safeIndex === activeIndex) return;
 
     navigationInProgress = true;
     clearTimeout(navigationUnlockTimer);
 
-    // Forward: left, up, right, down. Back uses the exact reverse.
+    // Alternate transition directions. Each transition uses only one axis.
     const directions = ["left", "up", "right", "down"];
     let direction = directions[(safeIndex - 1) % directions.length];
-
     if (safeIndex < activeIndex) {
-        const reverse = {
-            left: "right",
-            right: "left",
-            up: "down",
-            down: "up"
-        };
+        const reverse = { left: "right", right: "left", up: "down", down: "up" };
         direction = reverse[direction];
     }
 
-    const slideClasses = [
-        "page-enter-left",
-        "page-enter-right",
-        "page-enter-up",
-        "page-enter-down"
-    ];
+    const classes = ["page-enter-left", "page-enter-right", "page-enter-up", "page-enter-down"];
+    target.classList.remove(...classes);
 
-    target.classList.remove(...slideClasses);
-
-    const destinationTop =
-        target.getBoundingClientRect().top + window.scrollY;
-
-    window.scrollTo({
-        top: destinationTop,
-        left: 0,
-        behavior: "auto"
-    });
+    // Use the target's actual document position rather than offsetTop.
+    const destinationTop = target.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: destinationTop, left: 0, behavior: "auto" });
 
     void target.offsetWidth;
     target.classList.add(`page-enter-${direction}`);
-
     activeIndex = safeIndex;
     updateControls();
-
-    // Start clip6 immediately when the guest navigates to its page.
-    // This does not trigger any automatic page scrolling.
-    if (target.contains(screen6Video)) {
-        screen6Video.pause();
-        screen6Video.currentTime = 0;
-        safePlay(screen6Video);
-    }
 
     navigationUnlockTimer = setTimeout(() => {
         target.classList.remove(`page-enter-${direction}`);
         navigationInProgress = false;
-    }, 620);
+    }, 650);
 }
-
 /* =====================================
    GROOM / BRIDE SELECTION
 ===================================== */
 
-// Use the EXACT IDs from your HTML
-
 const characterChoiceVideo = $("#characterChoiceVideo");
 
 const groomVideo = $("#groomVideo");
-
 const brideVideo = $("#brideVideo");
 
-const groomButton = $("#chooseGroom");
+const groomPortrait = $("#groomPortrait");
+const bridePortrait = $("#bridePortrait");
 
+let portraitTimer = null;
+let portraitHideTimer = null;
+
+const groomButton = $("#chooseGroom");
 const brideButton = $("#chooseBride");
 
-// Track the selected character and whether their intro video is visible.
 let selectedCharacter = null;
-let characterVideoActive = false;
-let characterSequenceToken = 0;
-let characterSequenceTimers = [];
-let touchStartX = 0;
-let touchStartY = 0;
-
-const characterPortrait = $("#characterPortrait");
 const characterSwipeHint = $("#characterSwipeHint");
-const characterSwipeHintText = $("#characterSwipeHintText");
+const characterSwipeText = $("#characterSwipeText");
 
-function clearCharacterSequence() {
-    characterSequenceToken++;
-    characterSequenceTimers.forEach(timer => clearTimeout(timer));
-    characterSequenceTimers = [];
+function updateCharacterSwipeHint() {
+    if (!characterSwipeHint) return;
+    const groomSelected = selectedCharacter === groomVideo;
+    const brideSelected = selectedCharacter === brideVideo;
+    characterSwipeHint.classList.toggle("visible", groomSelected || brideSelected);
+    characterSwipeHint.classList.toggle("swipe-left", groomSelected);
+    characterSwipeHint.classList.toggle("swipe-right", brideSelected);
+    if (characterSwipeText) {
+        characterSwipeText.textContent = groomSelected
+            ? "Swipe left for Bride"
+            : "Swipe right for Groom";
+    }
+    const arrow = $(".swipe-arrow", characterSwipeHint);
+    if (arrow) arrow.textContent = groomSelected ? "←" : "→";
 }
+
 
 /* =====================================
    OPEN GROOM OR BRIDE
 ===================================== */
 
+function clearPortraits() {
+    clearTimeout(portraitTimer);
+    clearTimeout(portraitHideTimer);
+
+    groomPortrait.classList.remove("portrait-fade-out");
+    bridePortrait.classList.remove("portrait-fade-out");
+
+    groomPortrait.hidden = true;
+    bridePortrait.hidden = true;
+}
+
 function openCharacter(video) {
+
     if (!video) return;
 
-    clearCharacterSequence();
-    const sequenceToken = characterSequenceToken;
+    clearPortraits();
+
     selectedCharacter = video;
-    characterVideoActive = false;
-    characterSwipeHint.hidden = false;
-    characterSwipeHintText.textContent = video === groomVideo
-        ? "Swipe left for Bride"
-        : "Swipe right for Groom";
+    updateCharacterSwipeHint();
+
+    nextButton.disabled = false;
     updateControls();
 
-    // Stop both introductions before starting the selected sequence.
-    [groomVideo, brideVideo].forEach(item => {
-        item.pause();
-        item.currentTime = 0;
-        item.hidden = true;
+    // Stop the other video
+    [groomVideo, brideVideo].forEach(characterVideo => {
+
+        if (characterVideo !== video) {
+
+            characterVideo.pause();
+            characterVideo.currentTime = 0;
+            characterVideo.hidden = true;
+
+        }
+
     });
 
-    // Hide the choice image and its clickable areas.
+    // Hide the selection screen
     characterChoiceVideo.hidden = true;
     groomButton.hidden = true;
     brideButton.hidden = true;
 
-    // Show the matching still portrait first.
-    characterPortrait.src = video === groomVideo
-        ? "images/groom.png"
-        : "images/bride.png";
-    characterPortrait.alt = video === groomVideo
-        ? "Groom portrait"
-        : "Bride portrait";
-    characterPortrait.style.opacity = "1";
-    characterPortrait.hidden = false;
+    // Show selected video
+    video.hidden = false;
+    video.currentTime = 0;
 
-    // Fade the portrait out, then reveal and play the matching video.
-    characterSequenceTimers.push(setTimeout(() => {
-        if (sequenceToken !== characterSequenceToken) return;
-        characterPortrait.style.opacity = "0";
+    // Choose the matching portrait
+    const portrait = video === groomVideo
+        ? groomPortrait
+        : bridePortrait;
 
-        characterSequenceTimers.push(setTimeout(() => {
-            if (sequenceToken !== characterSequenceToken) return;
-            characterPortrait.hidden = true;
-            characterPortrait.style.opacity = "1";
-            video.hidden = false;
-            video.currentTime = 0;
-            characterVideoActive = true;
-            updateControls();
+    // Display portrait over the video
+    portrait.hidden = false;
+
+    // Keep the video paused while the still portrait is displayed.
+    video.pause();
+
+    // Fade the portrait, then start the matching video.
+    portraitTimer = setTimeout(() => {
+        if (selectedCharacter !== video) return;
+        portrait.classList.add("portrait-fade-out");
+
+        portraitHideTimer = setTimeout(() => {
+            if (selectedCharacter !== video) return;
+            portrait.hidden = true;
+            portrait.classList.remove("portrait-fade-out");
             safePlay(video);
-        }, 1000));
-    }, 1300));
+        }, 1000);
+    }, 1300);
+
 }
 
+
 /* =====================================
-   GROOM AND BRIDE CHOICE BUTTONS
+   GROOM BUTTON
 ===================================== */
 
-groomButton.addEventListener("click", () => openCharacter(groomVideo));
-brideButton.addEventListener("click", () => openCharacter(brideVideo));
+groomButton.addEventListener("click", () => {
+
+    openCharacter(groomVideo);
+
+});
+
 
 /* =====================================
-   SWIPE BETWEEN CHARACTER INTRO VIDEOS
-   Groom + swipe left = Bride; Bride + swipe right = Groom
+   BRIDE BUTTON
+===================================== */
+
+brideButton.addEventListener("click", () => {
+
+    openCharacter(brideVideo);
+
+});
+
+
+/* =====================================
+   SWIPE BETWEEN GROOM AND BRIDE
 ===================================== */
 
 const characterSection = $("#screen3");
 
-characterSection.addEventListener("touchstart", event => {
-    if (!selectedCharacter) return;
-    const touch = event.changedTouches[0];
-    touchStartX = touch.clientX;
-    touchStartY = touch.clientY;
-}, { passive: true });
+let swipeStartX = 0;
+let swipeStartY = 0;
+let trackingCharacterSwipe = false;
 
-characterSection.addEventListener("touchend", event => {
-    if (!selectedCharacter || !characterVideoActive) return;
-    const touch = event.changedTouches[0];
-    const deltaX = touch.clientX - touchStartX;
-    const deltaY = touch.clientY - touchStartY;
-    if (Math.abs(deltaX) < 60 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
-    if (selectedCharacter === groomVideo && deltaX < 0) {
-        openCharacter(brideVideo);
-    } else if (selectedCharacter === brideVideo && deltaX > 0) {
-        openCharacter(groomVideo);
+// Detect starting touch
+characterSection.addEventListener("pointerdown", event => {
+
+    if (selectedCharacter === null || !event.isPrimary) return;
+
+    trackingCharacterSwipe = true;
+
+    swipeStartX = event.clientX;
+    swipeStartY = event.clientY;
+
+});
+
+
+// Detect completed swipe
+characterSection.addEventListener("pointerup", event => {
+
+    if (!trackingCharacterSwipe) return;
+
+    trackingCharacterSwipe = false;
+
+    const deltaX = event.clientX - swipeStartX;
+    const deltaY = event.clientY - swipeStartY;
+
+    // Ignore short movements and vertical scrolling
+    if (
+        Math.abs(deltaX) < 50 ||
+        Math.abs(deltaX) <= Math.abs(deltaY)
+    ) {
+        return;
     }
-}, { passive: true });
+
+    // Groom -> Swipe LEFT -> Bride
+    if (selectedCharacter === groomVideo && deltaX < 0) {
+
+        openCharacter(brideVideo);
+        return;
+
+    }
+
+    // Bride -> Swipe RIGHT -> Groom
+    if (selectedCharacter === brideVideo && deltaX > 0) {
+
+        openCharacter(groomVideo);
+
+    }
+
+});
+
+
+// Reset if gesture is interrupted
+characterSection.addEventListener("pointercancel", () => {
+
+    trackingCharacterSwipe = false;
+
+});
+
 
 /* =====================================
-   RETURN TO GROOM / BRIDE CHOICE IMAGE
+   RETURN TO SELECTION VIDEO
 ===================================== */
 
 function returnToCharacterChoice() {
-    clearCharacterSequence();
 
-    [groomVideo, brideVideo].forEach(video => {
-        video.pause();
-        video.currentTime = 0;
-        video.hidden = true;
-    });
+    clearPortraits();
+    // Stop groom video
 
-    characterPortrait.hidden = true;
-    characterPortrait.style.opacity = "1";
-    characterSwipeHint.hidden = true;
+    groomVideo.pause();
+
+    groomVideo.currentTime = 0;
+
+    groomVideo.hidden = true;
+
+    // Stop bride video
+
+    brideVideo.pause();
+
+    brideVideo.currentTime = 0;
+
+    brideVideo.hidden = true;
+
+    // Show selection video
+
     characterChoiceVideo.hidden = false;
+
+    // Show both clickable areas
+
     groomButton.hidden = false;
+
     brideButton.hidden = false;
 
+    // Reset selection state
     selectedCharacter = null;
-    characterVideoActive = false;
+    updateCharacterSwipeHint();
+
+    // Show Next again on the Groom/Bride choice image
     updateControls();
+
+
 }
 
 
@@ -1335,24 +1364,17 @@ function returnToCharacterChoice() {
 
 previousButton.addEventListener("click", () => {
 
+    // First Back: return to groom/bride selection
+
     if (selectedCharacter !== null) {
+
         returnToCharacterChoice();
+
         return;
+
     }
 
-    // Returning to the envelope screen
-    if (activeIndex === 1) {
-        introAfter.pause();
-        introAfter.currentTime = 0;
-        introAfter.style.display = "none";
-
-        introOpen.pause();
-        introOpen.currentTime = 0;
-        introOpen.style.display = "none";
-
-        introIdle.style.display = "block";
-        envelopeStep = 0;
-    }
+    // Second Back: previous wedding section
 
     goToSection(activeIndex - 1);
 
@@ -1365,115 +1387,74 @@ previousButton.addEventListener("click", () => {
 
 nextButton.addEventListener("click", () => {
 
-    // ENVELOPE SCREEN
-    if (activeIndex === 0) {
+    // If an introduction is open, stop it
 
-        if (envelopeStep === 0) {
-            announce("Please open the envelope first");
-            return;
-        }
-
-        if (envelopeStep === 1) {
-            introOpen.pause();
-            introOpen.style.display = "none";
-
-            introAfter.style.display = "block";
-            introAfter.currentTime = 0;
-            safePlay(introAfter);
-
-            envelopeStep = 2;
-            return;
-        }
-
-        if (envelopeStep === 2) {
-            introAfter.pause();
-            introAfter.style.display = "none";
-
-            goToSection(1);
-
-            // Play intro_clip.mp4 when entering screen 1
-            const introVideo = $("#introVideo");
-            introVideo.currentTime = 0;
-            safePlay(introVideo);
-
-            return;
-        }
-    }
-
-    // Cleanly cancel a character portrait/video sequence before advancing.
     if (selectedCharacter !== null) {
-        returnToCharacterChoice();
+
+        selectedCharacter.pause();
+
+        selectedCharacter.currentTime = 0;
+
+        selectedCharacter.hidden = true;
+
+        characterChoiceVideo.hidden = true;
+
+        groomButton.hidden = true;
+
+        brideButton.hidden = true;
+
+        selectedCharacter = null;
+        updateCharacterSwipeHint();
+
     }
 
-    // Move to next screen
     goToSection(activeIndex + 1);
-
-    // Play the video on screen 2
-    if (activeIndex === 2) {
-        const clip2 = $("#clip2");
-        clip2.currentTime = 0;
-        safePlay(clip2);
-    }
 
 });
 /* =====================================
-   ENVELOPE OPENING - TWO VIDEO SEQUENCE
+   ENVELOPE OPENING
 ===================================== */
 
-const introAfter = document.getElementById("introVideo3");
-
-let envelopeStep = 0;
-
 sealButton.addEventListener("click", () => {
-
-    if (envelopeStep !== 0) return;
 
     introIdle.style.display = "none";
 
     introOpen.style.display = "block";
-    introAfter.style.display = "none";
 
     introOpen.currentTime = 0;
 
     safePlay(introOpen);
 
-    envelopeStep = 1;
+    // START MUSIC AFTER GUEST OPENS ENVELOPE
 
-    // Start music after the guest opens the envelope
     if (music) {
 
         music.volume = 0.65;
+
         music.currentTime = 0;
 
         music.play().catch(() => {
+
             announce("Music playback was blocked by your browser");
+
         });
 
     }
 
 });
 
-// Automatically continue the envelope sequence when each video finishes.
+// Automatically continue when the envelope-opening video finishes.
 introOpen.addEventListener("ended", () => {
-    if (activeIndex !== 0 || envelopeStep !== 1) return;
+    if (activeIndex !== 0) return;
 
-    introOpen.style.display = "none";
-    introAfter.style.display = "block";
-    introAfter.currentTime = 0;
-    envelopeStep = 2;
-    safePlay(introAfter);
-});
-
-introAfter.addEventListener("ended", () => {
-    if (activeIndex !== 0 || envelopeStep !== 2) return;
-
-    introAfter.style.display = "none";
-    envelopeStep = 3;
     goToSection(1);
 
-    const firstScreenVideo = $("#introVideo");
-    firstScreenVideo.currentTime = 0;
-    safePlay(firstScreenVideo);
+    const intro = $("#introVideo");
+    if (intro) {
+        intro.dataset.startedInView = "yes";
+        intro.currentTime = 0;
+        safePlay(intro);
+    }
 });
 
 /* =====================================
@@ -1519,35 +1500,149 @@ replayButton.addEventListener("click", () => {
 });
 
 /* =====================================
-   AUTOMATIC VIDEO-TO-NEXT-SCREEN FLOW
+   VIDEO OBSERVATION
 ===================================== */
 
-// Screen 1: when intro_clip.mp4 finishes, move to the Love and Union screen.
-$("#introVideo").addEventListener("ended", () => {
-    if (activeIndex !== 1) return;
+const sectionVideos = new Map();
 
-    goToSection(2);
+sections.forEach(section => {
 
-    const clip2 = $("#clip2");
-    clip2.currentTime = 0;
-    safePlay(clip2);
+    const videos = $$("video", section);
+
+    if (videos.length) {
+
+        sectionVideos.set(section, videos);
+
+    }
+
 });
 
-// Screen 2: fade the video overlay, then move to the character-selection screen.
+const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.55) return;
+        const visibleSection = entry.target;
+
+        // Pause videos belonging to sections that are no longer in view.
+        sections.forEach(otherSection => {
+            if (otherSection === visibleSection) return;
+            (sectionVideos.get(otherSection) || []).forEach(video => video.pause());
+        });
+
+        // Autoplay ordinary section videos once when their section first appears.
+        // Groom/Bride videos are deliberately excluded so the portrait can finish
+        // its fade before the selected introduction begins.
+        (sectionVideos.get(visibleSection) || []).forEach(video => {
+            if (video.hidden || video === introIdle || video === introOpen ||
+                video === groomVideo || video === brideVideo) return;
+            if (video.dataset.startedInView === "yes") return;
+            video.dataset.startedInView = "yes";
+            if (video.id === "clip2") {
+                $(".video-screen", visibleSection)?.classList.remove("video-finished");
+            }
+            video.currentTime = 0;
+            safePlay(video);
+        });
+        if (visibleSection.id === "screen1") {
+            const intro = $("#introVideo");
+            if (intro && intro.dataset.startedInView !== "yes") {
+                intro.dataset.startedInView = "yes";
+                intro.currentTime = 0;
+                safePlay(intro);
+            }
+        }
+
+        // The earlier introduction video advances when playback completes.
+        if (visibleSection.id === "screen1") {
+            const intro = $("#introVideo");
+            if (intro && !intro.dataset.endHandlerAdded) {
+                intro.dataset.endHandlerAdded = "yes";
+                intro.addEventListener("ended", () => {
+                    if (activeIndex === 1) goToSection(2);
+                });
+            }
+        }
+    });
+}, { threshold: [0.55, 0.75] });
+
+sections.forEach(section => observer.observe(section));
+
+/* =====================================
+   LOVE AND UNION VIDEO
+===================================== */
+
 $("#clip2").addEventListener("ended", () => {
     $(".video-screen")?.classList.add("video-finished");
 
+    // Keep the choice page and character videos manual; only this earlier
+    // introduction video advances automatically.
     setTimeout(() => {
-        // Do not advance again if the guest has already navigated manually.
-        if (activeIndex === 2) {
-            goToSection(3);
-        }
+        if (activeIndex === 2) goToSection(3);
     }, 1200);
 });
 
-// Groom/Bride introduction videos do NOT auto-advance.
-// The guest stays on the selected character page after clip5.mp4 / clip4.mp4
-// finishes and chooses when to continue using Next or Back.
+/* =====================================
+   CLOSING MESSAGE
+===================================== */
+
+const closingSection = $(".screen-five");
+
+const closingVideo = $("#clip5");
+
+const closingMessage =
+    $(".screen-five-message");
+
+if (closingSection && closingVideo && closingMessage) {
+
+    const closingObserver = new IntersectionObserver(entries => {
+
+        entries.forEach(entry => {
+
+            if (entry.isIntersecting) {
+
+                clearTimeout(closingTimer);
+
+                closingVideo.pause();
+
+                closingVideo.currentTime = 0;
+
+                closingMessage.style.opacity = "1";
+
+                // Display message for 4.5 seconds
+
+                closingTimer = setTimeout(() => {
+
+                    if (
+                        entry.target.getBoundingClientRect().top <
+                        window.innerHeight * 0.4
+                    ) {
+
+                        closingMessage.style.opacity = "0";
+
+                        safePlay(closingVideo);
+
+                    }
+
+                }, 4500);
+
+            } else {
+
+                clearTimeout(closingTimer);
+
+                closingVideo.pause();
+
+            }
+
+        });
+
+    }, {
+
+        threshold: 0.55
+
+    });
+
+    closingObserver.observe(closingSection);
+
+}
 
 /* =====================================
    REMOVE DUPLICATE SCROLL HINTS
@@ -1571,7 +1666,8 @@ window.addEventListener("scroll", () => {
 
         scrollFrame = null;
 
-        // Button navigation owns the active page until its slide ends.
+        // Do not let scroll-position sampling overwrite the index during
+        // a button-triggered page transition.
         if (navigationInProgress) return;
 
         const viewportCenter =
@@ -1599,21 +1695,9 @@ window.addEventListener("scroll", () => {
 
         });
 
-        const previousIndex = activeIndex;
         activeIndex = nearest;
 
         updateControls();
-
-        // Start the closing-message video as soon as its page becomes active,
-        // including when the guest reaches it by scrolling.
-        if (
-            activeIndex !== previousIndex &&
-            sections[activeIndex]?.contains(screen6Video) &&
-            screen6Video.paused
-        ) {
-            screen6Video.currentTime = 0;
-            safePlay(screen6Video);
-        }
 
     });
 
@@ -1642,8 +1726,7 @@ if (screen6Video) {
 
         }
 
-        // Clip 6 is the final section in the supplied invitation,
-        // so playback ends here rather than navigating to a nonexistent page.
+
     });
 
 }
@@ -1652,29 +1735,19 @@ if (screen6Video) {
    PAUSE VIDEOS WHEN PAGE IS HIDDEN
 ===================================== */
 
-function pauseMediaWhenInactive() {
-
-    if (music) {
-        music.pause();
-    }
-
+function pauseForBackgrounding() {
     sections.forEach(section => {
         const videos = sectionVideos.get(section) || [];
         videos.forEach(video => video.pause());
     });
-
+    if (music) music.pause();
 }
 
 document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-        pauseMediaWhenInactive();
-    }
+    if (document.hidden) pauseForBackgrounding();
 });
 
-// Also pause music when the browser window is minimized or loses focus.
-window.addEventListener("blur", () => {
-    if (music) music.pause();
-});
+window.addEventListener("blur", pauseForBackgrounding);
 
 /* =====================================
    INITIALISE
