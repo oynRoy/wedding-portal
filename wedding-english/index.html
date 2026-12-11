@@ -43,20 +43,23 @@
 
 html {
     width: 100%;
+    height: 100%;
     min-height: 100%;
     overflow-x: hidden;
+    overflow-y: auto;
     scroll-behavior: auto;
     scroll-padding-top: 5px;
+    overscroll-behavior: none;
 }
 
 body {
     width: 100%;
+    height: auto;
     min-height: 100%;
-    overflow-x: hidden;
+    overflow: visible;
     background: #000;
     scroll-snap-type: none;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: auto;
+    overscroll-behavior: none;
 }
 
 section {
@@ -465,6 +468,21 @@ button {
     object-fit: contain;
     object-position: center;
     z-index: 1;
+}
+
+/* Show the final still image after the closing video ends. */
+.screen-five #closingEndImage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background: #000;
+    z-index: 2;
+}
+.screen-five #closingEndImage[hidden] {
+    display: none !important;
 }
 /* =====================================
    SCREEN 7 - RECEPTION
@@ -1036,6 +1054,14 @@ button {
 
     </video>
 
+    <img
+        id="closingEndImage"
+        src="images/end.png"
+        alt="Wedding closing image"
+        loading="eager"
+        decoding="async"
+        hidden>
+
     <div class="scroll-hint">
         <span>Scroll to continue</span>
         <span class="scroll-arrow">⌄</span>
@@ -1052,6 +1078,34 @@ button {
 (() => {
 
 "use strict";
+
+/* =====================================
+   PREVENT MANUAL PAGE SCROLLING
+   Next / Back and automatic video navigation still use scrollTo().
+===================================== */
+
+const isInteractiveElement = element =>
+    element instanceof Element &&
+    !!element.closest("button, a, input, textarea, select, [contenteditable='true']");
+
+window.addEventListener("wheel", event => {
+    if (!isInteractiveElement(event.target)) event.preventDefault();
+}, { passive: false });
+
+window.addEventListener("touchmove", event => {
+    if (!isInteractiveElement(event.target)) event.preventDefault();
+}, { passive: false });
+
+window.addEventListener("keydown", event => {
+    const scrollKeys = [
+        "ArrowUp", "ArrowDown", "PageUp", "PageDown",
+        "Home", "End", " "
+    ];
+
+    if (scrollKeys.includes(event.key) && !isInteractiveElement(event.target)) {
+        event.preventDefault();
+    }
+}, { passive: false });
 
 /* =====================================
    ELEMENTS
@@ -1186,7 +1240,7 @@ function updateControls() {
     previousButton.disabled = activeIndex <= 0;
 
     nextButton.disabled =
-        activeIndex >= sections.length - 1;
+        activeIndex === 0 || activeIndex >= sections.length - 1;
 
     // The character-selection page is section index 3:
     // hide Next throughout either character introduction sequence,
@@ -1259,6 +1313,7 @@ function goToSection(index) {
     // Start clip6 immediately when the guest navigates to its page.
     // This does not trigger any automatic page scrolling.
     if (target.contains(screen6Video)) {
+        if (screen6EndImage) screen6EndImage.hidden = true;
         screen6Video.pause();
         screen6Video.currentTime = 0;
         safePlay(screen6Video);
@@ -1433,22 +1488,25 @@ previousButton.addEventListener("click", () => {
         return;
     }
 
-    // Returning to the envelope screen
+    // Back from intro_clip replays the final envelope video.
+    // When it ends, the existing introAfter ended handler returns to intro_clip.
     if (activeIndex === 1) {
-        introAfter.pause();
-        introAfter.currentTime = 0;
-        introAfter.style.display = "none";
+        introOpen.pause();
+        introOpen.currentTime = 0;
+        introOpen.style.display = "none";
 
         introGanesh.pause();
         introGanesh.currentTime = 0;
         introGanesh.style.display = "none";
 
-        introOpen.pause();
-        introOpen.currentTime = 0;
-        introOpen.style.display = "none";
+        introIdle.style.display = "none";
+        introAfter.style.display = "block";
+        introAfter.currentTime = 0;
+        envelopeStep = 3;
 
-        introIdle.style.display = "block";
-        envelopeStep = 0;
+        goToSection(0);
+        safePlay(introAfter);
+        return;
     }
 
     goToSection(activeIndex - 1);
@@ -1638,6 +1696,10 @@ replayButton.addEventListener("click", () => {
 
     }
 
+    if (video === screen6Video && screen6EndImage) {
+        screen6EndImage.hidden = true;
+    }
+
     video.currentTime = 0;
 
     safePlay(video);
@@ -1739,6 +1801,7 @@ window.addEventListener("scroll", () => {
             sections[activeIndex]?.contains(screen6Video) &&
             screen6Video.paused
         ) {
+            if (screen6EndImage) screen6EndImage.hidden = true;
             screen6Video.currentTime = 0;
             safePlay(screen6Video);
         }
@@ -1755,10 +1818,14 @@ window.addEventListener("scroll", () => {
 ===================================== */
 
 const screen6Video = $("#clip5");
+const screen6EndImage = $("#closingEndImage");
 
 if (screen6Video) {
 
     screen6Video.addEventListener("ended", () => {
+
+        // Replace the finished video with the final end.png image.
+        if (screen6EndImage) screen6EndImage.hidden = false;
 
         // Stop background wedding music
 
