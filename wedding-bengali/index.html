@@ -152,6 +152,7 @@ button {
 }
 
 #introVideo2,
+#introVideoGanesh,
 #introVideo3 {
     position: absolute;
     inset: 0;
@@ -166,9 +167,14 @@ button {
     z-index: 2;
 }
 
-#introVideo3 {
+#introVideoGanesh {
     display: none;
     z-index: 3;
+}
+
+#introVideo3 {
+    display: none;
+    z-index: 4;
 }
 
 #sealButton {
@@ -222,6 +228,39 @@ button {
     height: 100%;
     object-fit: contain;
     object-position: center;
+}
+
+
+/* Clickable venue link on the intro clip */
+#venueLocationButton {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--dock-height) + 150px);
+    transform: translateX(-50%);
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 12px 22px;
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    color: #261910;
+    background: linear-gradient(135deg, #f3ddb0, #d6ad68);
+    box-shadow: 0 5px 24px rgba(0, 0, 0, .38);
+    font: 600 12px/1.2 Montserrat, sans-serif;
+    letter-spacing: .08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    animation: venueButtonFadeIn .55s ease both;
+}
+#venueLocationButton[hidden] { display: none !important; }
+#venueLocationButton:active { transform: translateX(-50%) scale(.96); }
+@keyframes venueButtonFadeIn {
+    from { opacity: 0; translate: 0 8px; }
+    to { opacity: 1; translate: 0 0; }
 }
 
 /* =====================================
@@ -637,6 +676,13 @@ button {
         object-fit: cover;
     }
 
+    #venueLocationButton {
+        bottom: calc(var(--dock-height) + 156px);
+        min-height: 44px;
+        padding: 11px 18px;
+        font-size: 11px;
+    }
+
     .scroll-hint {
         bottom: calc(var(--dock-height) + 22px);
         font-size: 10px;
@@ -771,16 +817,28 @@ button {
     </video>
 
     <video
-    id="introVideo3"
-    muted
-    playsinline
-    preload="auto"
-    style="display:none">
+        id="introVideoGanesh"
+        muted
+        playsinline
+        preload="auto"
+        style="display:none">
 
-    <source
-        src="videos/after-envelope.mp4"
-        type="video/mp4">
-</video>
+        <source
+            src="videos/ganesh.mp4"
+            type="video/mp4">
+    </video>
+
+    <video
+        id="introVideo3"
+        muted
+        playsinline
+        preload="auto"
+        style="display:none">
+
+        <source
+            src="videos/after-envelope.mp4"
+            type="video/mp4">
+    </video>
 
     <button
         id="sealButton"
@@ -806,6 +864,16 @@ button {
             type="video/mp4">
 
     </video>
+
+    <a
+        id="venueLocationButton"
+        href="https://www.google.de/maps/place/Pathuriaghata+Rajbari+(Khelat+Ghose%E2%80%99s+Residence)/@22.5887689,88.3539642,17z/data=!3m1!4b1!4m6!3m5!1s0x3a0277c9c362b86f:0xb6575ddd5ce9acca!8m2!3d22.5887689!4d88.3565391!16s%2Fg%2F1pp2tyvr3?entry=ttu&g_ep=EgoyMDI2MTIwNy4wIKXMDSoASAFQAw%3D%3D"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open wedding venue location in Google Maps"
+        hidden>
+        View Venue Location ↗
+    </a>
 
     <div class="scroll-hint">
         <span>Scroll to discover</span>
@@ -1000,6 +1068,23 @@ const status = $("#weddingStatus");
 const previousButton = $("#previousSection");
 const nextButton = $("#nextSection");
 const replayButton = $("#replayVideo");
+const introClip = $("#introVideo");
+const venueLocationButton = $("#venueLocationButton");
+
+// Reveal the clickable venue link six seconds into the intro clip.
+introClip.addEventListener("timeupdate", () => {
+    if (introClip.currentTime >= 6) {
+        venueLocationButton.hidden = false;
+    }
+});
+
+// Hide it whenever the intro clip is restarted.
+introClip.addEventListener("seeked", () => {
+    if (introClip.currentTime < 6) venueLocationButton.hidden = true;
+});
+introClip.addEventListener("play", () => {
+    if (introClip.currentTime < 6) venueLocationButton.hidden = true;
+});
 
 let activeIndex = 0;
 let statusTimer = null;
@@ -1346,6 +1431,10 @@ previousButton.addEventListener("click", () => {
         introAfter.currentTime = 0;
         introAfter.style.display = "none";
 
+        introGanesh.pause();
+        introGanesh.currentTime = 0;
+        introGanesh.style.display = "none";
+
         introOpen.pause();
         introOpen.currentTime = 0;
         introOpen.style.display = "none";
@@ -1377,15 +1466,27 @@ nextButton.addEventListener("click", () => {
             introOpen.pause();
             introOpen.style.display = "none";
 
-            introAfter.style.display = "block";
-            introAfter.currentTime = 0;
-            safePlay(introAfter);
+            introGanesh.style.display = "block";
+            introGanesh.currentTime = 0;
+            safePlay(introGanesh);
 
             envelopeStep = 2;
             return;
         }
 
         if (envelopeStep === 2) {
+            introGanesh.pause();
+            introGanesh.style.display = "none";
+
+            introAfter.style.display = "block";
+            introAfter.currentTime = 0;
+            safePlay(introAfter);
+
+            envelopeStep = 3;
+            return;
+        }
+
+        if (envelopeStep === 3) {
             introAfter.pause();
             introAfter.style.display = "none";
 
@@ -1417,9 +1518,10 @@ nextButton.addEventListener("click", () => {
 
 });
 /* =====================================
-   ENVELOPE OPENING - TWO VIDEO SEQUENCE
+   ENVELOPE OPENING - THREE VIDEO SEQUENCE
 ===================================== */
 
+const introGanesh = document.getElementById("introVideoGanesh");
 const introAfter = document.getElementById("introVideo3");
 
 let envelopeStep = 0;
@@ -1431,6 +1533,7 @@ sealButton.addEventListener("click", () => {
     introIdle.style.display = "none";
 
     introOpen.style.display = "block";
+    introGanesh.style.display = "none";
     introAfter.style.display = "none";
 
     introOpen.currentTime = 0;
@@ -1443,7 +1546,7 @@ sealButton.addEventListener("click", () => {
     if (music) {
 
         music.volume = 0.65;
-        music.currentTime = 0;
+        music.currentTime = 10;
 
         music.play().catch(() => {
             announce("Music playback was blocked by your browser");
@@ -1453,26 +1556,36 @@ sealButton.addEventListener("click", () => {
 
 });
 
-// Automatically continue the envelope sequence when each video finishes.
+// Automatically play the three-part envelope sequence in order.
 introOpen.addEventListener("ended", () => {
     if (activeIndex !== 0 || envelopeStep !== 1) return;
 
     introOpen.style.display = "none";
+    introGanesh.style.display = "block";
+    introGanesh.currentTime = 0;
+    envelopeStep = 2;
+    safePlay(introGanesh);
+});
+
+introGanesh.addEventListener("ended", () => {
+    if (activeIndex !== 0 || envelopeStep !== 2) return;
+
+    introGanesh.style.display = "none";
     introAfter.style.display = "block";
     introAfter.currentTime = 0;
-    envelopeStep = 2;
+    envelopeStep = 3;
     safePlay(introAfter);
 });
 
 introAfter.addEventListener("ended", () => {
-    if (activeIndex !== 0 || envelopeStep !== 2) return;
+    if (activeIndex !== 0 || envelopeStep !== 3) return;
 
     // Hold the final frame of the after-envelope clip for one second.
     introAfter.pause();
-    envelopeStep = 3;
+    envelopeStep = 4;
 
     setTimeout(() => {
-        if (activeIndex !== 0 || envelopeStep !== 3) return;
+        if (activeIndex !== 0 || envelopeStep !== 4) return;
 
         introAfter.style.display = "none";
         goToSection(1);
