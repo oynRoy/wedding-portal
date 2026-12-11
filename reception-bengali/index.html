@@ -1608,37 +1608,27 @@ function seekMusicToSevenSeconds() {
     }
 }
 
-function startMusicMuted() {
-    if (!music || musicStoppedAtEnd) return;
-
-    music.volume = 0.65;
-    music.muted = true;
-    seekMusicToSevenSeconds();
-
-    const playPromise = music.play();
-    if (playPromise && playPromise.then) {
-        playPromise.then(() => {
-            musicAutoStartedMuted = true;
-        }).catch(() => {
-            // Audible or muted autoplay may still be blocked by the browser.
-        });
-    }
-}
-
-function enableMusicAfterGesture() {
+function startMusicFromTap() {
     if (!music || musicStoppedAtEnd) return;
 
     music.volume = 0.65;
     music.muted = false;
 
-    if (!musicAutoStartedMuted && music.paused) {
-        seekMusicToSevenSeconds();
-        const playPromise = music.play();
-        if (playPromise && playPromise.catch) {
-            playPromise.catch(() => {
-                announce("Tap once more to enable the music");
-            });
-        }
+    // Start playback directly inside the guest's tap so mobile browsers
+    // recognize it as a user-initiated action. Begin at 00:07.
+    if (music.readyState >= 1) {
+        try { music.currentTime = 7; } catch (_) {}
+    } else {
+        music.addEventListener("loadedmetadata", () => {
+            try { music.currentTime = 7; } catch (_) {}
+        }, { once: true });
+    }
+
+    const playPromise = music.play();
+    if (playPromise && playPromise.catch) {
+        playPromise.catch(() => {
+            announce("Tap once more to enable the music");
+        });
     }
 
     musicWasStartedByGuest = true;
@@ -1662,17 +1652,9 @@ sealButton.addEventListener("click", () => {
 
     safePlay(introOpen);
 
-    // Try muted autoplay at 00:07. Browsers block audible autoplay
-    // until the guest makes a real interaction.
-    startMusicMuted();
+    // The guest's tap starts the opening video and audible music together.
+    startMusicFromTap();
 
-});
-
-
-// A real guest interaction is required before browsers allow audible playback.
-// If muted autoplay succeeded, simply unmute it; otherwise start at 00:07.
-document.addEventListener("pointerdown", enableMusicAfterGesture, {
-    capture: true
 });
 
 // After the envelope opens, play the Ganesh video before the invitation intro.
@@ -2050,9 +2032,8 @@ window.addEventListener("focus", resumeMediaWhenActive);
 
 updateControls();
 
-// Start the invitation and attempt muted music autoplay from 00:07.
-sealButton.click();
-startMusicMuted();
+// Wait for the guest to tap the envelope. That tap starts the opening
+// video and the music together, with the song beginning at 00:07.
 
 })();
 
