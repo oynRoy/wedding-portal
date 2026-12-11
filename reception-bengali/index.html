@@ -49,6 +49,11 @@ html {
     scroll-behavior: smooth;
     scroll-padding-top: 0;
     scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none;
 }
 
 body {
@@ -604,6 +609,30 @@ button {
     outline: 2px solid var(--gold);
     outline-offset: 3px;
 }
+
+/* =====================================
+   DISABLE MANUAL PAGE SCROLLING
+===================================== */
+
+// Keep the document's scroll position available to programmatic navigation,
+// but prevent touch, wheel/trackpad, and keyboard scrolling by the guest.
+const stopManualScroll = event => event.preventDefault();
+
+document.addEventListener("touchmove", stopManualScroll, { passive: false });
+document.addEventListener("wheel", stopManualScroll, { passive: false });
+
+document.addEventListener("keydown", event => {
+    const target = event.target;
+    if (target instanceof HTMLElement &&
+        target.closest("button, a, input, textarea, select, [contenteditable='true']")) {
+        return;
+    }
+    const scrollKeys = [
+        "ArrowUp", "ArrowDown", "PageUp", "PageDown",
+        "Home", "End", " "
+    ];
+    if (scrollKeys.includes(event.key)) event.preventDefault();
+}, { passive: false });
 
 /* =====================================
    STATUS MESSAGE
@@ -1493,8 +1522,26 @@ previousButton.addEventListener("click", () => {
 
     }
 
-    // Second Back: previous wedding section
+    // Back from intro_clip: replay the Ganesh screen instead of showing
+    // the intro section with all of its media hidden.
+    if (activeIndex === 1) {
+        introClip.pause();
+        introClip.currentTime = 0;
+        venueLocationButton.hidden = true;
 
+        introIdle.style.display = "none";
+        introOpen.pause();
+        introOpen.style.display = "none";
+
+        introGanesh.style.display = "block";
+        introGanesh.currentTime = 0;
+
+        goToSection(0);
+        safePlay(introGanesh);
+        return;
+    }
+
+    // Other sections: go to the previous wedding section.
     goToSection(activeIndex - 1);
 
 });
@@ -1536,6 +1583,7 @@ nextButton.addEventListener("click", () => {
 
 sealButton.addEventListener("click", () => {
 
+    sealButton.hidden = true;
     introIdle.style.display = "none";
     introGanesh.pause();
     introGanesh.currentTime = 0;
@@ -1566,6 +1614,17 @@ sealButton.addEventListener("click", () => {
     }
 
 });
+
+
+// Browsers may block audible autoplay. Start the music on the first guest
+// interaction if the automatic attempt was blocked.
+document.addEventListener("pointerdown", () => {
+    if (!music || !music.paused || musicStoppedAtEnd) return;
+    music.volume = 0.65;
+    if (!musicWasStartedByGuest) music.currentTime = 7;
+    musicWasStartedByGuest = true;
+    music.play().catch(() => {});
+}, { once: true, capture: true });
 
 // After the envelope opens, play the Ganesh video before the invitation intro.
 introOpen.addEventListener("ended", () => {
@@ -1944,6 +2003,9 @@ window.addEventListener("focus", resumeMediaWhenActive);
 ===================================== */
 
 updateControls();
+
+// Start the invitation automatically as soon as the page script is ready.
+sealButton.click();
 
 })();
 
