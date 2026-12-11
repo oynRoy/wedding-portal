@@ -677,7 +677,7 @@ button {
     }
 
     #venueLocationButton {
-        bottom: calc(var(--dock-height) + 156px);
+        bottom: calc(var(--dock-height) + 256px);
         min-height: 44px;
         padding: 11px 18px;
         font-size: 11px;
@@ -734,6 +734,10 @@ button {
 
 </style>
 
+<!-- Load the first visible card image with high priority. -->
+<link rel="preload" as="image" href="images/envelope-idle.png" fetchpriority="high">
+
+<!-- Load later character images when their screen is approaching. -->
 <link rel="preload" as="image" href="images/bride-groom-choice.png">
 <link rel="preload" as="image" href="images/groom.png">
 <link rel="preload" as="image" href="images/bride.png">
@@ -805,7 +809,7 @@ button {
 
 <section id="intro">
 
-    <img id="introVideo1" src="images/envelope-idle.png" alt="Wedding envelope">
+    <img id="introVideo1" src="images/envelope-idle.png" alt="Wedding envelope" fetchpriority="high" decoding="async">
 
     <video
         id="introVideo2"
@@ -824,7 +828,7 @@ button {
         id="introVideoGanesh"
         muted
         playsinline
-        preload="auto"
+        preload="metadata"
         style="display:none">
 
         <source
@@ -836,7 +840,7 @@ button {
         id="introVideo3"
         muted
         playsinline
-        preload="auto"
+        preload="metadata"
         style="display:none">
 
         <source
@@ -861,7 +865,7 @@ button {
         id="introVideo"
         muted
         playsinline
-        preload="auto">
+        preload="metadata">
 
         <source
             src="videos/intro_clip.mp4"
@@ -898,7 +902,7 @@ button {
             id="clip2"
             muted
             playsinline
-            preload="auto">
+            preload="metadata">
 
             <source
                 src="videos/clip2.mp4"
@@ -965,7 +969,7 @@ button {
         id="groomVideo"
         muted
         playsinline
-        preload="auto"
+        preload="metadata"
         hidden>
 
         <source
@@ -980,7 +984,7 @@ button {
         id="brideVideo"
         muted
         playsinline
-        preload="auto"
+        preload="metadata"
         hidden>
 
         <source
@@ -1024,7 +1028,7 @@ button {
         id="clip5"
         muted
         playsinline
-        preload="auto">
+        preload="metadata">
 
         <source
             src="videos/clip6.mp4"
@@ -1550,7 +1554,7 @@ sealButton.addEventListener("click", () => {
     if (music) {
 
         music.volume = 0.65;
-        music.currentTime = 10;
+        music.currentTime = 7;
 
         music.play().catch(() => {
             announce("Music playback was blocked by your browser");
@@ -1760,6 +1764,7 @@ if (screen6Video) {
 
         if (music) {
 
+            resumeMusicWhenActive = false;
             music.pause();
 
             music.currentTime = 0;
@@ -1773,12 +1778,17 @@ if (screen6Video) {
 }
 
 /* =====================================
-   PAUSE VIDEOS WHEN PAGE IS HIDDEN
+   PAUSE / RESUME MEDIA WHEN PAGE IS HIDDEN
 ===================================== */
+
+// Remember whether the wedding music was playing before the guest
+// opened another tab (for example, Google Maps) or left this window.
+let resumeMusicWhenActive = false;
 
 function pauseMediaWhenInactive() {
 
-    if (music) {
+    if (music && !music.paused) {
+        resumeMusicWhenActive = true;
         music.pause();
     }
 
@@ -1789,15 +1799,35 @@ function pauseMediaWhenInactive() {
 
 }
 
+function resumeMusicWhenPageActive() {
+    if (!music || !resumeMusicWhenActive) return;
+
+    // Do not restart the music if the final video has already ended.
+    if (screen6Video && screen6Video.ended) {
+        resumeMusicWhenActive = false;
+        return;
+    }
+
+    resumeMusicWhenActive = false;
+    music.play().catch(() => {
+        // If the browser blocks automatic resume, the guest can
+        // interact with the page to allow playback again.
+        resumeMusicWhenActive = true;
+    });
+}
+
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
         pauseMediaWhenInactive();
+    } else {
+        resumeMusicWhenPageActive();
     }
 });
 
-// Also pause music when the browser window is minimized or loses focus.
-window.addEventListener("blur", () => {
-    if (music) music.pause();
+// Opening the venue link can blur this window without hiding the page.
+window.addEventListener("blur", pauseMediaWhenInactive);
+window.addEventListener("focus", () => {
+    if (!document.hidden) resumeMusicWhenPageActive();
 });
 
 /* =====================================
