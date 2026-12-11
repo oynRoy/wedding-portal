@@ -46,8 +46,9 @@ html {
     width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
     scroll-padding-top: 0;
+    scroll-snap-type: y mandatory;
 }
 
 body {
@@ -55,7 +56,6 @@ body {
     min-height: 100%;
     overflow-x: hidden;
     background: #000;
-    scroll-snap-type: none;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
 }
@@ -68,7 +68,8 @@ section {
     min-height: 100svh;
     min-height: 100dvh;
     overflow: hidden;
-
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
 }
 
 section[hidden] {
@@ -859,11 +860,6 @@ button {
         View Venue Location ↗
     </a>
 
-    <div class="scroll-hint">
-        <span>Scroll to discover</span>
-        <span class="scroll-arrow">⌄</span>
-    </div>
-
 </section>
 
 <!-- =====================================
@@ -892,10 +888,6 @@ button {
         src="images/love-union.png"
         alt="Oyndrila and Souvik">
 
-    <div class="scroll-hint">
-        <span>Scroll to discover</span>
-        <span class="scroll-arrow">⌄</span>
-    </div>
 
 </section>
 <!-- =====================================
@@ -983,11 +975,6 @@ button {
         <span id="characterSwipeText">Swipe left for Bride</span>
     </div>
 
-    <div class="scroll-hint">
-        <span>Scroll to discover</span>
-        <span class="scroll-arrow">⌄</span>
-    </div>
-
 </section>
 
 <!-- =====================================
@@ -1000,10 +987,6 @@ button {
         src="images/invitation_reception.png"
         alt="Wedding invitation">
 
-    <div class="scroll-hint">
-        <span>Swipe to continue</span>
-        <span class="scroll-arrow">⌄</span>
-    </div>
 
 </section>
 
@@ -1033,11 +1016,6 @@ button {
         loading="eager"
         decoding="async"
         hidden>
-
-    <div class="scroll-hint">
-        <span>Scroll to continue</span>
-        <span class="scroll-arrow">⌄</span>
-    </div>
 
 </section>
 
@@ -1096,8 +1074,9 @@ introClip.addEventListener("play", () => {
 let activeIndex = 0;
 let statusTimer = null;
 let closingTimer = null;
-let navigationInProgress = false;
-let navigationUnlockTimer = null;
+// Navigation is driven by the document's native scroll position. This lets
+// touch scrolling, scroll snapping, buttons, and video-ended navigation share
+// one movement system without competing scroll locks.
 
 /* =====================================
    INVITATION TYPE
@@ -1179,7 +1158,9 @@ function updateControls() {
         selectedCharacter === groomVideo ||
         selectedCharacter === brideVideo;
 
+    // Keep Next disabled on the envelope intro/opening screen.
     nextButton.disabled =
+        activeIndex === 0 ||
         activeIndex >= sections.length - 1;
 }
 
@@ -1231,45 +1212,17 @@ async function waitForSectionImages(section) {
    SECTION NAVIGATION
 ===================================== */
 
-async function goToSection(index) {
-
-    // Ignore extra taps until the current page transition has finished.
-    if (navigationInProgress) return;
+function goToSection(index) {
 
     const safeIndex = Math.max(0, Math.min(index, sections.length - 1));
     const target = sections[safeIndex];
-    if (!target || safeIndex === activeIndex) return;
+    if (!target) return;
 
-    navigationInProgress = true;
-    clearTimeout(navigationUnlockTimer);
-
-    // Wait for this section's still images before revealing it.
-    await waitForSectionImages(target);
-
-    // Alternate transition directions. Each transition uses only one axis.
-    const directions = ["left", "up", "right", "down"];
-    let direction = directions[(safeIndex - 1) % directions.length];
-    if (safeIndex < activeIndex) {
-        const reverse = { left: "right", right: "left", up: "down", down: "up" };
-        direction = reverse[direction];
-    }
-
-    const classes = ["page-enter-left", "page-enter-right", "page-enter-up", "page-enter-down"];
-    target.classList.remove(...classes);
-
-    // Use the target's actual document position rather than offsetTop.
-    const destinationTop = target.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: destinationTop, left: 0, behavior: "auto" });
-
-    void target.offsetWidth;
-    target.classList.add(`page-enter-${direction}`);
+    // Native smooth scrolling cooperates with touch gestures and CSS snap.
+    // Video-ended handlers and the Next/Back buttons use this same route.
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
     activeIndex = safeIndex;
     updateControls();
-
-    navigationUnlockTimer = setTimeout(() => {
-        target.classList.remove(`page-enter-${direction}`);
-        navigationInProgress = false;
-    }, 650);
 }
 /* =====================================
    GROOM / BRIDE SELECTION
@@ -1720,16 +1673,26 @@ const observer = new IntersectionObserver(entries => {
         // its fade before the selected introduction begins.
         (sectionVideos.get(visibleSection) || []).forEach(video => {
             if (video.hidden || video === introIdle || video === introOpen ||
-            video === introGanesh ||
-            video === groomVideo || video === brideVideo) return;
-            if (video.dataset.startedInView === "yes") return;
-            video.dataset.startedInView = "yes";
-            if (video.id === "clip2") {
-                $(".video-screen", visibleSection)?.classList.remove("video-finished");
+                video === introGanesh || video === groomVideo || video === brideVideo) return;
+
+            // First visit: start at the beginning. Later visits: resume from
+            // the paused position instead of resetting the video.
+            if (video.dataset.startedInView !== "yes") {
+                video.dataset.startedInView = "yes";
+                video.currentTime = 0;
+                if (video.id === "clip2") {
+                    $(".video-screen", visibleSection)?.classList.remove("video-finished");
+                }
             }
-            video.currentTime = 0;
-            safePlay(video);
+            if (!video.ended) safePlay(video);
         });
+
+        // The selected Groom/Bride introduction is also resumed if the guest
+        // scrolls away and later returns to the character screen.
+        if (visibleSection === characterSection && selectedCharacter &&
+            !selectedCharacter.ended) {
+            safePlay(selectedCharacter);
+        }
         if (visibleSection.id === "screen1") {
             const intro = $("#introVideo");
             if (intro && intro.dataset.startedInView !== "yes") {
@@ -1856,10 +1819,6 @@ window.addEventListener("scroll", () => {
 
         scrollFrame = null;
 
-        // Do not let scroll-position sampling overwrite the index during
-        // a button-triggered page transition.
-        if (navigationInProgress) return;
-
         const viewportCenter =
             window.innerHeight / 2;
 
@@ -1941,12 +1900,26 @@ function pauseForBackgrounding() {
     if (music && !music.paused) music.pause();
 }
 
-function resumeMusicWhenActive() {
-    // Resume only if the guest previously started the music, and it was not
-    // deliberately stopped at the end of the invitation.
-    if (!music || !musicWasStartedByGuest || musicStoppedAtEnd) return;
+function resumeMediaWhenActive() {
     if (document.hidden) return;
 
+    // Resume the current screen's video from its existing playback position.
+    // Do not restart completed videos or hidden/intro-transition videos.
+    const currentSection = sections[activeIndex];
+    if (currentSection) {
+        (sectionVideos.get(currentSection) || []).forEach(video => {
+            if (video.hidden || video === introIdle || video === introOpen ||
+                video === introGanesh || video === groomVideo || video === brideVideo) return;
+            if (!video.ended) safePlay(video);
+        });
+    }
+    if (selectedCharacter && !selectedCharacter.ended) {
+        safePlay(selectedCharacter);
+    }
+
+    // Resume music only if the guest started it, and it was not deliberately
+    // stopped after the closing video.
+    if (!music || !musicWasStartedByGuest || musicStoppedAtEnd) return;
     const playPromise = music.play();
     if (playPromise && playPromise.catch) {
         playPromise.catch(() => {
@@ -1959,12 +1932,12 @@ document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
         pauseForBackgrounding();
     } else {
-        resumeMusicWhenActive();
+        resumeMediaWhenActive();
     }
 });
 
 window.addEventListener("blur", pauseForBackgrounding);
-window.addEventListener("focus", resumeMusicWhenActive);
+window.addEventListener("focus", resumeMediaWhenActive);
 
 /* =====================================
    INITIALISE
