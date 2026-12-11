@@ -152,6 +152,7 @@ button {
 }
 
 #introVideo2,
+#introVideoGanesh,
 #introVideo3 {
     position: absolute;
     inset: 0;
@@ -166,9 +167,14 @@ button {
     z-index: 2;
 }
 
-#introVideo3 {
+#introVideoGanesh {
     display: none;
     z-index: 3;
+}
+
+#introVideo3 {
+    display: none;
+    z-index: 4;
 }
 
 #sealButton {
@@ -811,16 +817,28 @@ button {
     </video>
 
     <video
-    id="introVideo3"
-    muted
-    playsinline
-    preload="auto"
-    style="display:none">
+        id="introVideoGanesh"
+        muted
+        playsinline
+        preload="auto"
+        style="display:none">
 
-    <source
-        src="videos/after-envelope.mp4"
-        type="video/mp4">
-</video>
+        <source
+            src="videos/ganesh.mp4"
+            type="video/mp4">
+    </video>
+
+    <video
+        id="introVideo3"
+        muted
+        playsinline
+        preload="auto"
+        style="display:none">
+
+        <source
+            src="videos/after-envelope.mp4"
+            type="video/mp4">
+    </video>
 
     <button
         id="sealButton"
@@ -1413,6 +1431,10 @@ previousButton.addEventListener("click", () => {
         introAfter.currentTime = 0;
         introAfter.style.display = "none";
 
+        introGanesh.pause();
+        introGanesh.currentTime = 0;
+        introGanesh.style.display = "none";
+
         introOpen.pause();
         introOpen.currentTime = 0;
         introOpen.style.display = "none";
@@ -1444,15 +1466,27 @@ nextButton.addEventListener("click", () => {
             introOpen.pause();
             introOpen.style.display = "none";
 
-            introAfter.style.display = "block";
-            introAfter.currentTime = 0;
-            safePlay(introAfter);
+            introGanesh.style.display = "block";
+            introGanesh.currentTime = 0;
+            safePlay(introGanesh);
 
             envelopeStep = 2;
             return;
         }
 
         if (envelopeStep === 2) {
+            introGanesh.pause();
+            introGanesh.style.display = "none";
+
+            introAfter.style.display = "block";
+            introAfter.currentTime = 0;
+            safePlay(introAfter);
+
+            envelopeStep = 3;
+            return;
+        }
+
+        if (envelopeStep === 3) {
             introAfter.pause();
             introAfter.style.display = "none";
 
@@ -1484,9 +1518,10 @@ nextButton.addEventListener("click", () => {
 
 });
 /* =====================================
-   ENVELOPE OPENING - TWO VIDEO SEQUENCE
+   ENVELOPE OPENING - THREE VIDEO SEQUENCE
 ===================================== */
 
+const introGanesh = document.getElementById("introVideoGanesh");
 const introAfter = document.getElementById("introVideo3");
 
 let envelopeStep = 0;
@@ -1498,6 +1533,7 @@ sealButton.addEventListener("click", () => {
     introIdle.style.display = "none";
 
     introOpen.style.display = "block";
+    introGanesh.style.display = "none";
     introAfter.style.display = "none";
 
     introOpen.currentTime = 0;
@@ -1520,26 +1556,36 @@ sealButton.addEventListener("click", () => {
 
 });
 
-// Automatically continue the envelope sequence when each video finishes.
+// Automatically play the three-part envelope sequence in order.
 introOpen.addEventListener("ended", () => {
     if (activeIndex !== 0 || envelopeStep !== 1) return;
 
     introOpen.style.display = "none";
+    introGanesh.style.display = "block";
+    introGanesh.currentTime = 0;
+    envelopeStep = 2;
+    safePlay(introGanesh);
+});
+
+introGanesh.addEventListener("ended", () => {
+    if (activeIndex !== 0 || envelopeStep !== 2) return;
+
+    introGanesh.style.display = "none";
     introAfter.style.display = "block";
     introAfter.currentTime = 0;
-    envelopeStep = 2;
+    envelopeStep = 3;
     safePlay(introAfter);
 });
 
 introAfter.addEventListener("ended", () => {
-    if (activeIndex !== 0 || envelopeStep !== 2) return;
+    if (activeIndex !== 0 || envelopeStep !== 3) return;
 
     // Hold the final frame of the after-envelope clip for one second.
     introAfter.pause();
-    envelopeStep = 3;
+    envelopeStep = 4;
 
     setTimeout(() => {
-        if (activeIndex !== 0 || envelopeStep !== 3) return;
+        if (activeIndex !== 0 || envelopeStep !== 4) return;
 
         introAfter.style.display = "none";
         goToSection(1);
