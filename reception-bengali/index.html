@@ -1578,6 +1578,73 @@ nextButton.addEventListener("click", () => {
 
 });
 /* =====================================
+   BACKGROUND MUSIC AUTOPLAY
+===================================== */
+
+let musicWasStartedByGuest = false;
+let musicStoppedAtEnd = false;
+let musicAutoStartedMuted = false;
+let musicSeekScheduled = false;
+
+function seekMusicToSevenSeconds() {
+    if (!music || musicSeekScheduled) return;
+    musicSeekScheduled = true;
+
+    const seek = () => {
+        try {
+            music.currentTime = 7;
+        } catch (error) {
+            // Retry once the browser has metadata for the audio file.
+            music.addEventListener("loadedmetadata", () => {
+                try { music.currentTime = 7; } catch (_) {}
+            }, { once: true });
+        }
+    };
+
+    if (music.readyState >= 1) {
+        seek();
+    } else {
+        music.addEventListener("loadedmetadata", seek, { once: true });
+    }
+}
+
+function startMusicMuted() {
+    if (!music || musicStoppedAtEnd) return;
+
+    music.volume = 0.65;
+    music.muted = true;
+    seekMusicToSevenSeconds();
+
+    const playPromise = music.play();
+    if (playPromise && playPromise.then) {
+        playPromise.then(() => {
+            musicAutoStartedMuted = true;
+        }).catch(() => {
+            // Audible or muted autoplay may still be blocked by the browser.
+        });
+    }
+}
+
+function enableMusicAfterGesture() {
+    if (!music || musicStoppedAtEnd) return;
+
+    music.volume = 0.65;
+    music.muted = false;
+
+    if (!musicAutoStartedMuted && music.paused) {
+        seekMusicToSevenSeconds();
+        const playPromise = music.play();
+        if (playPromise && playPromise.catch) {
+            playPromise.catch(() => {
+                announce("Tap once more to enable the music");
+            });
+        }
+    }
+
+    musicWasStartedByGuest = true;
+}
+
+/* =====================================
    ENVELOPE OPENING
 ===================================== */
 
@@ -1595,36 +1662,18 @@ sealButton.addEventListener("click", () => {
 
     safePlay(introOpen);
 
-    // START MUSIC AT THE 7-SECOND MARK AFTER GUEST OPENS ENVELOPE
-
-    if (music) {
-
-        music.volume = 0.65;
-        musicWasStartedByGuest = true;
-        musicStoppedAtEnd = false;
-
-        music.currentTime = 7;
-
-        music.play().catch(() => {
-
-            announce("Music playback was blocked by your browser");
-
-        });
-
-    }
+    // Try muted autoplay at 00:07. Browsers block audible autoplay
+    // until the guest makes a real interaction.
+    startMusicMuted();
 
 });
 
 
-// Browsers may block audible autoplay. Start the music on the first guest
-// interaction if the automatic attempt was blocked.
-document.addEventListener("pointerdown", () => {
-    if (!music || !music.paused || musicStoppedAtEnd) return;
-    music.volume = 0.65;
-    if (!musicWasStartedByGuest) music.currentTime = 7;
-    musicWasStartedByGuest = true;
-    music.play().catch(() => {});
-}, { once: true, capture: true });
+// A real guest interaction is required before browsers allow audible playback.
+// If muted autoplay succeeded, simply unmute it; otherwise start at 00:07.
+document.addEventListener("pointerdown", enableMusicAfterGesture, {
+    capture: true
+});
 
 // After the envelope opens, play the Ganesh video before the invitation intro.
 introOpen.addEventListener("ended", () => {
@@ -1948,9 +1997,6 @@ if (screen6Video) {
    PAUSE VIDEOS WHEN PAGE IS HIDDEN
 ===================================== */
 
-let musicWasStartedByGuest = false;
-let musicStoppedAtEnd = false;
-
 function pauseForBackgrounding() {
     sections.forEach(section => {
         const videos = sectionVideos.get(section) || [];
@@ -2004,8 +2050,9 @@ window.addEventListener("focus", resumeMediaWhenActive);
 
 updateControls();
 
-// Start the invitation automatically as soon as the page script is ready.
+// Start the invitation and attempt muted music autoplay from 00:07.
 sealButton.click();
+startMusicMuted();
 
 })();
 
