@@ -1720,7 +1720,8 @@ const observer = new IntersectionObserver(entries => {
         // its fade before the selected introduction begins.
         (sectionVideos.get(visibleSection) || []).forEach(video => {
             if (video.hidden || video === introIdle || video === introOpen ||
-                video === groomVideo || video === brideVideo) return;
+            video === introGanesh ||
+            video === groomVideo || video === brideVideo) return;
             if (video.dataset.startedInView === "yes") return;
             video.dataset.startedInView = "yes";
             if (video.id === "clip2") {
