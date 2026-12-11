@@ -1546,7 +1546,7 @@ sealButton.addEventListener("click", () => {
     if (music) {
 
         music.volume = 0.65;
-        music.currentTime = 0;
+        music.currentTime = 10;
 
         music.play().catch(() => {
             announce("Music playback was blocked by your browser");
