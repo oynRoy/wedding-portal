@@ -484,6 +484,61 @@ button {
 .screen-five #closingEndImage[hidden] {
     display: none !important;
 }
+
+/* Countdown overlay on the final screen */
+.wedding-countdown {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    bottom: calc(var(--dock-height) + 88px);
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 32px));
+    padding: 16px 18px 14px;
+    border: 1px solid rgba(232, 201, 140, .8);
+    border-radius: 18px;
+    color: var(--cream);
+    background: rgba(33, 23, 19, .82);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+    text-align: center;
+    pointer-events: none;
+    display: none;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+.wedding-countdown-title {
+    margin-bottom: 10px;
+    color: var(--gold);
+    font: 600 11px/1.3 Montserrat, sans-serif;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+}
+.wedding-countdown-values {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.wedding-countdown-unit strong {
+    display: block;
+    font: 700 clamp(22px, 6vw, 32px)/1.1 Montserrat, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.wedding-countdown-unit span {
+    display: block;
+    margin-top: 5px;
+    color: rgba(255, 248, 236, .78);
+    font: 500 9px/1.2 Montserrat, sans-serif;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+@media (max-width: 600px) {
+    .wedding-countdown {
+        bottom: calc(var(--dock-height) + 42px);
+        padding: 13px 12px 12px;
+        border-radius: 15px;
+    }
+    .wedding-countdown-values { gap: 4px; }
+    .wedding-countdown-unit span { font-size: 8px; }
+}
 /* =====================================
    SCREEN 7 - RECEPTION
 ===================================== */
@@ -1047,6 +1102,16 @@ button {
         decoding="async"
         hidden>
 
+    <div class="wedding-countdown" id="weddingCountdown"
+         role="timer" aria-label="Countdown to 29 January 2027">
+        <div class="wedding-countdown-title">Counting down to the big day</div>
+        <div class="wedding-countdown-values">
+            <div class="wedding-countdown-unit"><strong id="countdownDays">--</strong><span>Days</span></div>
+            <div class="wedding-countdown-unit"><strong id="countdownHours">--</strong><span>Hours</span></div>
+            <div class="wedding-countdown-unit"><strong id="countdownMinutes">--</strong><span>Minutes</span></div>
+            <div class="wedding-countdown-unit"><strong id="countdownSeconds">--</strong><span>Seconds</span></div>
+        </div>
+    </div>
 
 </section>
 
@@ -1801,12 +1866,52 @@ window.addEventListener("scroll", () => {
 const screen6Video = $("#clip5");
 const screen6EndImage = $("#closingEndImage");
 
+/* =====================================
+   COUNTDOWN TO 29 JANUARY 2027
+   Midnight at the wedding's Kolkata time (Asia/Kolkata).
+===================================== */
+
+const countdownTarget = new Date("2027-01-29T00:00:00+05:30").getTime();
+const countdownElements = {
+    days: $("#countdownDays"),
+    hours: $("#countdownHours"),
+    minutes: $("#countdownMinutes"),
+    seconds: $("#countdownSeconds")
+};
+
+function updateWeddingCountdown() {
+    const remaining = countdownTarget - Date.now();
+
+    if (remaining <= 0) {
+        $("#weddingCountdown").innerHTML =
+            '<div class="wedding-countdown-title">The celebration day is here!</div>';
+        $("#weddingCountdown").setAttribute("aria-label", "The celebration day is here");
+        return;
+    }
+
+    const days = Math.floor(remaining / 86400000);
+    const hours = Math.floor((remaining % 86400000) / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+
+    countdownElements.days.textContent = days;
+    countdownElements.hours.textContent = String(hours).padStart(2, "0");
+    countdownElements.minutes.textContent = String(minutes).padStart(2, "0");
+    countdownElements.seconds.textContent = String(seconds).padStart(2, "0");
+}
+
+updateWeddingCountdown();
+const countdownInterval = setInterval(updateWeddingCountdown, 1000);
+
 if (screen6Video) {
 
     screen6Video.addEventListener("ended", () => {
 
         // Replace the finished video with the final end.png image.
         if (screen6EndImage) screen6EndImage.hidden = false;
+        // Show the countdown only over the final end.png image.
+        const weddingCountdown = $("#weddingCountdown");
+        if (weddingCountdown) weddingCountdown.style.display = "block";
 
         // Stop background wedding music
 
