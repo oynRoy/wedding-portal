@@ -737,6 +737,64 @@ button {
     }
 }
 
+
+/* Countdown shown only over the final end.png image */
+.screen-five .wedding-countdown {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    bottom: calc(var(--dock-height) + 100px);
+    transform: translateX(-50%);
+    display: none;
+    width: min(92%, 430px);
+    padding: 12px 16px;
+    border: 1px solid rgba(232, 201, 140, .85);
+    border-radius: 16px;
+    color: #fff8ec;
+    background: rgba(33, 23, 19, .78);
+    box-shadow: 0 6px 24px rgba(0,0,0,.35);
+    text-align: center;
+    font-family: "Montserrat", sans-serif;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+.screen-five .wedding-countdown.visible { display: block; }
+.wedding-countdown-heading {
+    margin-bottom: 8px;
+    color: #e8c98c;
+    font: 600 12px/1.3 "Montserrat", sans-serif;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.wedding-countdown-units {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.wedding-countdown-unit strong {
+    display: block;
+    color: #fff8ec;
+    font: 600 clamp(20px, 5vw, 29px)/1.1 "Montserrat", sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.wedding-countdown-unit span {
+    display: block;
+    margin-top: 4px;
+    color: #e8c98c;
+    font: 500 9px/1.2 "Montserrat", sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+@media (max-width: 600px) {
+    .screen-five .wedding-countdown {
+        bottom: calc(var(--dock-height) + 90px);
+        width: min(94%, 390px);
+        padding: 10px 12px;
+    }
+    .wedding-countdown-units { gap: 5px; }
+    .wedding-countdown-heading { font-size: 10px; }
+}
+
 </style>
 </head>
 
@@ -1025,6 +1083,16 @@ button {
         loading="eager"
         decoding="async"
         hidden>
+
+    <div id="weddingCountdown" class="wedding-countdown" aria-live="off" aria-label="Countdown to 31 January 2027">
+        <div class="wedding-countdown-heading">Counting down to 31 January 2027</div>
+        <div class="wedding-countdown-units">
+            <div class="wedding-countdown-unit"><strong id="countdownDays">00</strong><span>Days</span></div>
+            <div class="wedding-countdown-unit"><strong id="countdownHours">00</strong><span>Hours</span></div>
+            <div class="wedding-countdown-unit"><strong id="countdownMinutes">00</strong><span>Minutes</span></div>
+            <div class="wedding-countdown-unit"><strong id="countdownSeconds">00</strong><span>Seconds</span></div>
+        </div>
+    </div>
 
 </section>
 
@@ -1724,6 +1792,7 @@ replayButton.addEventListener("click", () => {
     if (video === screen6Video) {
         video.hidden = false;
         if (closingEndImage) closingEndImage.hidden = true;
+        if (weddingCountdown) weddingCountdown.classList.remove("visible");
     }
 
     video.currentTime = 0;
@@ -1956,6 +2025,29 @@ window.addEventListener("scroll", () => {
 
 const screen6Video = $("#clip5");
 const closingEndImage = $("#closingEndImage");
+const weddingCountdown = $("#weddingCountdown");
+const countdownTarget = new Date("2027-01-31T00:00:00+05:30").getTime();
+
+function updateWeddingCountdown() {
+    if (!weddingCountdown) return;
+    const remaining = Math.max(0, countdownTarget - Date.now());
+    const days = Math.floor(remaining / 86400000);
+    const hours = Math.floor((remaining % 86400000) / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+
+    $("#countdownDays").textContent = String(days).padStart(2, "0");
+    $("#countdownHours").textContent = String(hours).padStart(2, "0");
+    $("#countdownMinutes").textContent = String(minutes).padStart(2, "0");
+    $("#countdownSeconds").textContent = String(seconds).padStart(2, "0");
+
+    if (remaining === 0) {
+        $(".wedding-countdown-heading", weddingCountdown).textContent =
+            "The celebration day is here!";
+    }
+}
+updateWeddingCountdown();
+setInterval(updateWeddingCountdown, 1000);
 
 if (screen6Video) {
 
@@ -1964,6 +2056,7 @@ if (screen6Video) {
         // Show end.png after the closing video has completely finished.
         screen6Video.hidden = true;
         if (closingEndImage) closingEndImage.hidden = false;
+        if (weddingCountdown) weddingCountdown.classList.add("visible");
 
         // Stop background wedding music
 
