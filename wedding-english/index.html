@@ -810,10 +810,7 @@ button {
 <!-- Load the first visible card image with high priority. -->
 <link rel="preload" as="image" href="images/envelope-idle.png" fetchpriority="high">
 
-<!-- Load later character images when their screen is approaching. -->
-<link rel="preload" as="image" href="images/bride-groom-choice.png">
-<link rel="preload" as="image" href="images/groom.png">
-<link rel="preload" as="image" href="images/bride.png">
+<!-- Character images are warmed up when the guest reaches the preceding screen. -->
 </head>
 
 <body>
@@ -872,7 +869,7 @@ button {
      BACKGROUND WEDDING MUSIC
 ===================================== -->
 
-<audio id="weddingMusic" loop preload="auto">
+<audio id="weddingMusic" loop preload="none">
     <source src="../music/wedding-song.mp3" type="audio/mpeg">
 </audio>
 
@@ -1270,6 +1267,32 @@ function safePlay(video) {
     }
 
 }
+
+/* =====================================
+   PROGRESSIVE CHARACTER-IMAGE PRELOADING
+   Start loading these images while the preceding video is playing,
+   rather than competing with the envelope and first-screen assets.
+===================================== */
+
+let characterImagesWarmed = false;
+
+function preloadCharacterImages() {
+    if (characterImagesWarmed) return;
+    characterImagesWarmed = true;
+
+    [
+        "images/bride-groom-choice.png",
+        "images/groom.png",
+        "images/bride.png"
+    ].forEach(src => {
+        const image = new Image();
+        image.decoding = "async";
+        image.src = src;
+    });
+}
+
+// The clip2 screen comes immediately before the character-selection screen.
+$("#clip2").addEventListener("play", preloadCharacterImages, { once: true });
 
 /* =====================================
    PROGRESS INDICATOR
