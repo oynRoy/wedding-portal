@@ -211,7 +211,8 @@ button {
 
 
 /* Clickable venue link on the intro clip */
-#venueLocationButton {
+#venueLocationButton,
+#venueBiyeLocationButton {
     position: absolute;
     left: 50%;
     bottom: calc(var(--dock-height) + 150px);
@@ -235,8 +236,10 @@ button {
     -webkit-tap-highlight-color: transparent;
     animation: venueButtonFadeIn .55s ease both;
 }
-#venueLocationButton[hidden] { display: none !important; }
-#venueLocationButton:active { transform: translateX(-50%) scale(.96); }
+#venueLocationButton[hidden],
+#venueBiyeLocationButton[hidden] { display: none !important; }
+#venueLocationButton:active,
+#venueBiyeLocationButton:active { transform: translateX(-50%) scale(.96); }
 @keyframes venueButtonFadeIn {
     from { opacity: 0; translate: 0 8px; }
     to { opacity: 1; translate: 0 0; }
@@ -675,7 +678,8 @@ button {
         object-fit: cover;
     }
 
-    #venueLocationButton {
+    #venueLocationButton,
+    #venueBiyeLocationButton {
         bottom: calc(var(--dock-height) + 26px);
         min-height: 44px;
         padding: 11px 18px;
@@ -896,6 +900,37 @@ button {
         id="sealButton"
         aria-label="Open wedding invitation">
     </button>
+
+</section>
+
+<!-- =====================================
+     NEW SCREEN - INTRO CLIP BIYE
+     Shown for every invitation URL
+===================================== -->
+
+<section id="screenBiye" class="hero">
+
+    <video
+        id="introVideoBiye"
+        muted
+        playsinline
+        preload="auto">
+
+        <source
+            src="videos/intro_clip_biye.mp4"
+            type="video/mp4">
+
+    </video>
+
+    <a
+        id="venueBiyeLocationButton"
+        href="https://www.google.de/maps/place/Pathuriaghata+Rajbari+(Khelat+Ghose%E2%80%99s+Residence)/@22.5887689,88.3539642,17z/data=!3m1!4b1!4m6!3m5!1s0x3a0277c9c362b86f:0xb6575ddd5ce9acca!8m2!3d22.5887689!4d88.3565391!16s%2Fg%2F1pp2tyvr3?entry=ttu&g_ep=EgoyMDI2MTIwNy4wIKXMDSoASAFQAw%3D%3D"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open Pathuriaghata Rajbari wedding venue location in Google Maps"
+        hidden>
+        View Venue Location ↗
+    </a>
 
 </section>
 
@@ -1157,8 +1192,23 @@ const nextButton = $("#nextSection");
 const replayButton = $("#replayVideo");
 const introClip = $("#introVideo");
 const venueLocationButton = $("#venueLocationButton");
+const introClipBiye = $("#introVideoBiye");
+const venueBiyeLocationButton = $("#venueBiyeLocationButton");
 
-// Reveal the clickable venue link six seconds into the intro clip.
+// Reveal the Pathuriaghata venue link six seconds into intro_clip_biye.mp4.
+introClipBiye.addEventListener("timeupdate", () => {
+    if (introClipBiye.currentTime >= 6) {
+        venueBiyeLocationButton.hidden = false;
+    }
+});
+introClipBiye.addEventListener("seeked", () => {
+    if (introClipBiye.currentTime < 6) venueBiyeLocationButton.hidden = true;
+});
+introClipBiye.addEventListener("play", () => {
+    if (introClipBiye.currentTime < 6) venueBiyeLocationButton.hidden = true;
+});
+
+// Reveal the clickable NKDA venue link six seconds into the existing intro clip.
 introClip.addEventListener("timeupdate", () => {
     if (introClip.currentTime >= 6) {
         venueLocationButton.hidden = false;
@@ -1181,23 +1231,10 @@ let closingTimer = null;
 // one movement system without competing scroll locks.
 
 /* =====================================
-   INVITATION TYPE
-===================================== */
-
-const inviteType =
-    new URLSearchParams(location.search).get("invite");
-
-if (inviteType === "biye") {
-
-    $$(".screen-six, .screen-seven").forEach(section => {
-        section.hidden = true;
-    });
-
-}
-
-/* =====================================
    VISIBLE SECTIONS
 ===================================== */
+
+// The intro_clip_biye screen is included for every invitation URL.
 
 const sections = $$("body > section")
     .filter(section => !section.hidden);
@@ -1597,10 +1634,12 @@ previousButton.addEventListener("click", () => {
 
     // Back from intro_clip: replay the Ganesh screen instead of showing
     // the intro section with all of its media hidden.
-    if (activeIndex === 1) {
+    if (activeIndex === 2) {
+        $("#introVideoBiye").pause();
         introClip.pause();
         introClip.currentTime = 0;
         venueLocationButton.hidden = true;
+        venueBiyeLocationButton.hidden = true;
 
         introIdle.style.display = "none";
         introOpen.pause();
@@ -1747,12 +1786,21 @@ introGanesh.addEventListener("ended", () => {
     introGanesh.style.display = "none";
     goToSection(1);
 
-    const intro = $("#introVideo");
-    if (intro) {
-        intro.dataset.startedInView = "yes";
-        intro.currentTime = 0;
-        safePlay(intro);
+    const biyeIntro = $("#introVideoBiye");
+    if (biyeIntro) {
+        biyeIntro.dataset.startedInView = "yes";
+        biyeIntro.currentTime = 0;
+        safePlay(biyeIntro);
     }
+});
+
+// After the new introductory clip, continue to the existing intro_clip.mp4.
+$("#introVideoBiye").addEventListener("ended", () => {
+    if (activeIndex !== 1) return;
+    goToSection(2);
+    introClip.dataset.startedInView = "yes";
+    introClip.currentTime = 0;
+    safePlay(introClip);
 });
 
 /* =====================================
@@ -1872,7 +1920,7 @@ const observer = new IntersectionObserver(entries => {
             if (intro && !intro.dataset.endHandlerAdded) {
                 intro.dataset.endHandlerAdded = "yes";
                 intro.addEventListener("ended", () => {
-                    if (activeIndex === 1) goToSection(2);
+                    if (activeIndex === 2) goToSection(3);
                 });
             }
         }
@@ -1891,7 +1939,7 @@ $("#clip2").addEventListener("ended", () => {
     // Keep the choice page and character videos manual; only this earlier
     // introduction video advances automatically.
     setTimeout(() => {
-        if (activeIndex === 2) goToSection(3);
+        if (activeIndex === 3) goToSection(4);
     }, 1200);
 });
 
